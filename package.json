@@ -1,0 +1,12 @@
+{
+  "name": "escapade-configurator",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node scripts/check-order.mjs && node scripts/check-axis.mjs && node scripts/check-arc-eloa.mjs && node scripts/check-lighting.mjs"
+  }
+}

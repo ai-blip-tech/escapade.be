@@ -1,0 +1,189 @@
+{
+  "assets": [
+    {
+      "contentType": "image/png",
+      "id": "8cc75203d7edb595",
+      "kind": "image",
+      "name": "arc_s_200_avela_brown_pers.png",
+      "path": "/var/folders/l7/prm515gx18d6x_9r8_62p59h0000gn/T/browser-use/assets/e2820e17-6df6-4433-a739-efc5a4910e8f/8cc75203d7edb595.png",
+      "url": "https://escapadeconfigstorage.blob.core.windows.net/prod/media/article_media/imported/13bce70ce7a64a3bd08d/original/arc_s_200_avela_brown_pers.png"
+    },
+    {
+      "contentType": "image/png",
+      "id": "d764ae3d4ae24066",
+      "kind": "image",
+      "name": "arc_s_200_avela_brown_front.png",
+      "path": "/var/folders/l7/prm515gx18d6x_9r8_62p59h0000gn/T/browser-use/assets/e2820e17-6df6-4433-a739-efc5a4910e8f/d764ae3d4ae24066.png",
+      "url": "https://escapadeconfigstorage.blob.core.windows.net/prod/media/article_media/imported/2cc4a2f0c8a92f27da1f/original/arc_s_200_avela_brown_front.png"
+    },
+    {
+      "contentType": "image/png",
+      "id": "c0cb056c0665c6f0",
+      "kind": "image",
+      "name": "arc_s_220_avela_brown_side.png",
+      "path": "/var/folders/l7/prm515gx18d6x_9r8_62p59h0000gn/T/browser-use/assets/e2820e17-6df6-4433-a739-efc5a4910e8f/c0cb056c0665c6f0.png",
+      "url": "https://escapadeconfigstorage.blob.core.windows.net/prod/media/article_media/imported/5cdcc364b89138aeeeaf/original/arc_s_220_avela_brown_side.png"
+    },
+    {
+      "contentType": "image/png",
+      "id": "fdbf1675f37202bd",
+      "kind": "image",
+      "name": "arc_s_220_avela_brown_detail1.png",
+      "path": "/var/folders/l7/prm515gx18d6x_9r8_62p59h0000gn/T/browser-use/assets/e2820e17-6df6-4433-a739-efc5a4910e8f/fdbf1675f37202bd.png",
+      "url": "https://escapadeconfigstorage.blob.core.windows.net/prod/media/article_media/imported/43dea47ca53e44879923/original/arc_s_220_avela_brown_detail1.png"
+    },
+    {
+      "contentType": "image/png",
+      "id": "34ff2066806ce8c3",
+      "kind": "image",
+      "name": "arc_s_220_avela_brown_detail2.png",
+      "path": "/var/folders/l7/prm515gx18d6x_9r8_62p59h0000gn/T/browser-use/assets/e2820e17-6df6-4433-a739-efc5a4910e8f/34ff2066806ce8c3.png",
+      "url": "https://escapadeconfigstorage.blob.core.windows.net/prod/media/article_media/imported/1876c5ed8c22ff645a7d/original/arc_s_220_avela_brown_detail2.png"
+    },
+    {
+      "contentType": "image/png",
+      "id": "4a1eb56541bb37ef",
+      "kind": "image",
+      "name": "arc_s_220_avela_brown_detail3.png",
+      "path": "/var/folders/l7/prm515gx18d6x_9r8_62p59h0000gn/T/browser-use/assets/e2820e17-6df6-4433-a739-efc5a4910e8f/4a1eb56541bb37ef.png",
+      "url": "https://escapadeconfigstorage.blob.core.windows.net/prod/media/article_media/imported/5d528094df1609b3bafc/original/arc_s_220_avela_brown_detail3.png"
+    },
+    {
+      "contentType": "image/jpeg",
+      "id": "dd591b214371c344",
+      "kind": "image",
+      "name": "arc_s_200.jpg",
+      "path": "/var/folders/l7/prm515gx18d6x_9r8_62p59h0000gn/T/browser-use/assets/e2820e17-6df6-4433-a739-efc5a4910e8f/dd591b214371c344.jpg",
+      "url": "https://escapadeconfigstorage.blob.core.windows.net/prod/media/article_media/dimensions/566256135ea93fb5f931/arc_s_200.jpg"
+    },
+    {
+      "contentType": "image/png",
+      "id": "5336549a99326a84",
+      "kind": "image",
+      "name": "___avela_brown_.png",
+      "path": "/var/folders/l7/prm515gx18d6x_9r8_62p59h0000gn/T/browser-use/assets/e2820e17-6df6-4433-a739-efc5a4910e8f/5336549a99326a84.png",
+      "url": "https://escapadeconfigstorage.blob.core.windows.net/prod/media/article_media/imported/1d73bc2d7555e8a96788/original/___avela_brown_.png"
+    },
+    {
+      "contentType": "image/jpeg",
+      "id": "34c4b5411eb02fb3",
+      "kind": "image",
+      "name": "Arc_SLL300_Pluma%20naturel_012.jpg",
+      "path": "/var/folders/l7/prm515gx18d6x_9r8_62p59h0000gn/T/browser-use/assets/e2820e17-6df6-4433-a739-efc5a4910e8f/34c4b5411eb02fb3.jpg",
+      "url": "https://escapadeconfigstorage.blob.core.windows.net/prod/media/article_media/imported/6f6db754efd0f1e924d8/product/Arc_SLL300_Pluma%20naturel_012.jpg"
+    },
+    {
+      "contentType": "image/jpeg",
+      "id": "a36a224679ac332c",
+      "kind": "image",
+      "name": "Arc_SLL300_Pluma%20naturel_013.jpg",
+      "path": "/var/folders/l7/prm515gx18d6x_9r8_62p59h0000gn/T/browser-use/assets/e2820e17-6df6-4433-a739-efc5a4910e8f/a36a224679ac332c.jpg",
+      "url": "https://escapadeconfigstorage.blob.core.windows.net/prod/media/article_media/imported/96cff12a36dc1dbd3644/product/Arc_SLL300_Pluma%20naturel_013.jpg"
+    },
+    {
+      "contentType": "image/jpeg",
+      "id": "3f3d1dcc33f2dc63",
+      "kind": "image",
+      "name": "Arc_SLL300_Pluma%20naturel_014.jpg",
+      "path": "/var/folders/l7/prm515gx18d6x_9r8_62p59h0000gn/T/browser-use/assets/e2820e17-6df6-4433-a739-efc5a4910e8f/3f3d1dcc33f2dc63.jpg",
+      "url": "https://escapadeconfigstorage.blob.core.windows.net/prod/media/article_media/imported/83f53d890a9559b86f7d/product/Arc_SLL300_Pluma%20naturel_014.jpg"
+    },
+    {
+      "contentType": "image/jpeg",
+      "id": "e79a1514459b9a6a",
+      "kind": "image",
+      "name": "Arc_SLL300_Pluma%20naturel_Szene.jpg",
+      "path": "/var/folders/l7/prm515gx18d6x_9r8_62p59h0000gn/T/browser-use/assets/e2820e17-6df6-4433-a739-efc5a4910e8f/e79a1514459b9a6a.jpg",
+      "url": "https://escapadeconfigstorage.blob.core.windows.net/prod/media/article_media/imported/f40adadfad7ee7ce956f/product/Arc_SLL300_Pluma%20naturel_Szene.jpg"
+    },
+    {
+      "contentType": "image/jpeg",
+      "id": "7667e04995973943",
+      "kind": "image",
+      "name": "Jean-Marc_Jaquemin.jpg",
+      "path": "/var/folders/l7/prm515gx18d6x_9r8_62p59h0000gn/T/browser-use/assets/e2820e17-6df6-4433-a739-efc5a4910e8f/7667e04995973943.jpg",
+      "url": "https://escapadeconfigstorage.blob.core.windows.net/prod/media/designer_images/Jean-Marc_Jaquemin.jpg"
+    },
+    {
+      "contentType": "image/jpeg",
+      "id": "49ff77643a97aa44",
+      "kind": "image",
+      "name": "S.jpg",
+      "path": "/var/folders/l7/prm515gx18d6x_9r8_62p59h0000gn/T/browser-use/assets/e2820e17-6df6-4433-a739-efc5a4910e8f/49ff77643a97aa44.jpg",
+      "url": "https://escapadeconfigstorage.blob.core.windows.net/prod/media/sofa_types/S.jpg"
+    },
+    {
+      "contentType": "image/jpeg",
+      "id": "95e98851b6f29101",
+      "kind": "image",
+      "name": "P.jpg",
+      "path": "/var/folders/l7/prm515gx18d6x_9r8_62p59h0000gn/T/browser-use/assets/e2820e17-6df6-4433-a739-efc5a4910e8f/95e98851b6f29101.jpg",
+      "url": "https://escapadeconfigstorage.blob.core.windows.net/prod/media/sofa_types/P.jpg"
+    },
+    {
+      "contentType": "image/jpeg",
+      "id": "a353fdc1afd2500f",
+      "kind": "image",
+      "name": "SLL.jpg",
+      "path": "/var/folders/l7/prm515gx18d6x_9r8_62p59h0000gn/T/browser-use/assets/e2820e17-6df6-4433-a739-efc5a4910e8f/a353fdc1afd2500f.jpg",
+      "url": "https://escapadeconfigstorage.blob.core.windows.net/prod/media/sofa_types/SLL.jpg"
+    },
+    {
+      "contentType": "image/jpeg",
+      "id": "d278e50c3e402a57",
+      "kind": "image",
+      "name": "SLR.jpg",
+      "path": "/var/folders/l7/prm515gx18d6x_9r8_62p59h0000gn/T/browser-use/assets/e2820e17-6df6-4433-a739-efc5a4910e8f/d278e50c3e402a57.jpg",
+      "url": "https://escapadeconfigstorage.blob.core.windows.net/prod/media/sofa_types/SLR.jpg"
+    },
+    {
+      "contentType": "image/jpeg",
+      "id": "b2d35557c960c55a",
+      "kind": "image",
+      "name": "C.jpg",
+      "path": "/var/folders/l7/prm515gx18d6x_9r8_62p59h0000gn/T/browser-use/assets/e2820e17-6df6-4433-a739-efc5a4910e8f/b2d35557c960c55a.jpg",
+      "url": "https://escapadeconfigstorage.blob.core.windows.net/prod/media/sofa_types/C.jpg"
+    },
+    {
+      "contentType": "image/jpeg",
+      "id": "58cc99d926ad3abe",
+      "kind": "image",
+      "name": "COL.jpg",
+      "path": "/var/folders/l7/prm515gx18d6x_9r8_62p59h0000gn/T/browser-use/assets/e2820e17-6df6-4433-a739-efc5a4910e8f/58cc99d926ad3abe.jpg",
+      "url": "https://escapadeconfigstorage.blob.core.windows.net/prod/media/sofa_types/COL.jpg"
+    },
+    {
+      "contentType": "image/jpeg",
+      "id": "424891dd41d57c10",
+      "kind": "image",
+      "name": "COR.jpg",
+      "path": "/var/folders/l7/prm515gx18d6x_9r8_62p59h0000gn/T/browser-use/assets/e2820e17-6df6-4433-a739-efc5a4910e8f/424891dd41d57c10.jpg",
+      "url": "https://escapadeconfigstorage.blob.core.windows.net/prod/media/sofa_types/COR.jpg"
+    },
+    {
+      "contentType": "image/jpeg",
+      "id": "86291b6d8b08b63f",
+      "kind": "image",
+      "name": "K.jpg",
+      "path": "/var/folders/l7/prm515gx18d6x_9r8_62p59h0000gn/T/browser-use/assets/e2820e17-6df6-4433-a739-efc5a4910e8f/86291b6d8b08b63f.jpg",
+      "url": "https://escapadeconfigstorage.blob.core.windows.net/prod/media/sofa_types/K.jpg"
+    },
+    {
+      "contentType": "image/jpeg",
+      "id": "51dcb74fa2d50eea",
+      "kind": "image",
+      "name": "K50.jpg",
+      "path": "/var/folders/l7/prm515gx18d6x_9r8_62p59h0000gn/T/browser-use/assets/e2820e17-6df6-4433-a739-efc5a4910e8f/51dcb74fa2d50eea.jpg",
+      "url": "https://escapadeconfigstorage.blob.core.windows.net/prod/media/sofa_types/K50.jpg"
+    },
+    {
+      "contentType": "image/svg+xml",
+      "id": "29881390ae64090d",
+      "kind": "image",
+      "name": "escapade-logo.svg",
+      "path": "/var/folders/l7/prm515gx18d6x_9r8_62p59h0000gn/T/browser-use/assets/e2820e17-6df6-4433-a739-efc5a4910e8f/29881390ae64090d.svg",
+      "url": "https://configurator.escapade.be/escapade-logo.svg"
+    }
+  ],
+  "failures": []
+}

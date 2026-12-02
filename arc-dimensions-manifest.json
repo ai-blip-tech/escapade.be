@@ -1,0 +1,562 @@
+[
+  {
+    "type": "sofa",
+    "width": 180,
+    "src": "https://escapadeconfigstorage.blob.core.windows.net/prod/media/article_media/dimensions/31845199ed29316218fd/arc_s_180.jpg",
+    "path": "/Users/a1/Downloads/arc_s_180.jpg",
+    "file": "arc_s_180.jpg"
+  },
+  {
+    "type": "sofa",
+    "width": 200,
+    "src": "https://escapadeconfigstorage.blob.core.windows.net/prod/media/article_media/dimensions/566256135ea93fb5f931/arc_s_200.jpg",
+    "path": "/Users/a1/Downloads/arc_s_200.jpg",
+    "file": "arc_s_200.jpg"
+  },
+  {
+    "type": "sofa",
+    "width": 220,
+    "src": "https://escapadeconfigstorage.blob.core.windows.net/prod/media/article_media/dimensions/fce6b2118ee53abc2d3e/arc_s_220.jpg",
+    "path": "/Users/a1/Downloads/arc_s_220.jpg",
+    "file": "arc_s_220.jpg"
+  },
+  {
+    "type": "sofa",
+    "width": 240,
+    "src": "https://escapadeconfigstorage.blob.core.windows.net/prod/media/article_media/dimensions/464d2aa0fd18c8a1494e/arc_s_240.jpg",
+    "path": "/Users/a1/Downloads/arc_s_240.jpg",
+    "file": "arc_s_240.jpg"
+  },
+  {
+    "type": "sofa",
+    "width": 260,
+    "src": "https://escapadeconfigstorage.blob.core.windows.net/prod/media/article_media/dimensions/a12f22aa49d827bc2b43/arc_s_260.jpg",
+    "path": "/Users/a1/Downloads/arc_s_260.jpg",
+    "file": "arc_s_260.jpg"
+  },
+  {
+    "type": "sofa",
+    "width": 280,
+    "src": "https://escapadeconfigstorage.blob.core.windows.net/prod/media/article_media/dimensions/a829a857edc577f10a7c/arc_s_280.jpg",
+    "path": "/Users/a1/Downloads/arc_s_280.jpg",
+    "file": "arc_s_280.jpg"
+  },
+  {
+    "type": "chaise-left",
+    "width": 220,
+    "src": "https://escapadeconfigstorage.blob.core.windows.net/prod/media/article_media/dimensions/ad76f248f09b2c5f8930/arc_sll_220.jpg",
+    "path": "/Users/a1/Downloads/arc_sll_220.jpg",
+    "file": "arc_sll_220.jpg"
+  },
+  {
+    "type": "chaise-left",
+    "width": 240,
+    "src": "https://escapadeconfigstorage.blob.core.windows.net/prod/media/article_media/dimensions/a9c41587298c41c5b9d2/arc_sll_240.jpg",
+    "path": "/Users/a1/Downloads/arc_sll_240.jpg",
+    "file": "arc_sll_240.jpg"
+  },
+  {
+    "type": "chaise-left",
+    "width": 260,
+    "src": "https://escapadeconfigstorage.blob.core.windows.net/prod/media/article_media/dimensions/b1d5a6c606ecabb0dddf/arc_sll_260.jpg",
+    "path": "/Users/a1/Downloads/arc_sll_260.jpg",
+    "file": "arc_sll_260.jpg"
+  },
+  {
+    "type": "chaise-left",
+    "width": 280,
+    "src": "https://escapadeconfigstorage.blob.core.windows.net/prod/media/article_media/dimensions/67c4bd093a218de07435/arc_sll_280.jpg",
+    "path": "/Users/a1/Downloads/arc_sll_280.jpg",
+    "file": "arc_sll_280.jpg"
+  },
+  {
+    "type": "chaise-left",
+    "width": 300,
+    "src": "https://escapadeconfigstorage.blob.core.windows.net/prod/media/article_media/dimensions/aad619de3f7639954ec5/arc_sll_300.jpg",
+    "path": "/Users/a1/Downloads/arc_sll_300.jpg",
+    "file": "arc_sll_300.jpg"
+  },
+  {
+    "type": "chaise-right",
+    "width": 220,
+    "src": "https://escapadeconfigstorage.blob.core.windows.net/prod/media/article_media/dimensions/0afc73acb222bc8bf020/arc_slr_220.jpg",
+    "path": "/Users/a1/Downloads/arc_slr_220.jpg",
+    "file": "arc_slr_220.jpg"
+  },
+  {
+    "type": "chaise-right",
+    "width": 240,
+    "src": "https://escapadeconfigstorage.blob.core.windows.net/prod/media/article_media/dimensions/711a8768606add8783c2/arc_slr_240.jpg",
+    "path": "/Users/a1/Downloads/arc_slr_240.jpg",
+    "file": "arc_slr_240.jpg"
+  },
+  {
+    "type": "chaise-right",
+    "width": 260,
+    "src": "https://escapadeconfigstorage.blob.core.windows.net/prod/media/article_media/dimensions/6cde0c200e39a0730d6c/arc_slr_260.jpg",
+    "path": "/Users/a1/Downloads/arc_slr_260.jpg",
+    "file": "arc_slr_260.jpg"
+  },
+  {
+    "type": "chaise-right",
+    "width": 280,
+    "src": "https://escapadeconfigstorage.blob.core.windows.net/prod/media/article_media/dimensions/065566a757237f0039f9/arc_slr_280.jpg",
+    "path": "/Users/a1/Downloads/arc_slr_280.jpg",
+    "file": "arc_slr_280.jpg"
+  },
+  {
+    "type": "chaise-right",
+    "width": 300,
+    "src": "https://escapadeconfigstorage.blob.core.windows.net/prod/media/article_media/dimensions/b0bcea0ec047233256d8/arc_slr_300.jpg",
+    "path": "/Users/a1/Downloads/arc_slr_300.jpg",
+    "file": "arc_slr_300.jpg"
+  },
+  {
+    "type": "corner",
+    "left": 255,
+    "right": 255,
+    "src": "https://escapadeconfigstorage.blob.core.windows.net/prod/media/article_media/dimensions/f4ba77fbb4a6b287022b/arc_c_255-255.jpg",
+    "path": "/Users/a1/Downloads/arc_c_255-255 (1).jpg",
+    "file": "arc_c_255-255.jpg"
+  },
+  {
+    "type": "corner",
+    "left": 255,
+    "right": 275,
+    "src": "https://escapadeconfigstorage.blob.core.windows.net/prod/media/article_media/dimensions/d2131f6be365b8a99804/arc_c_255-275.jpg",
+    "path": "/Users/a1/Downloads/arc_c_255-275.jpg",
+    "file": "arc_c_255-275.jpg"
+  },
+  {
+    "type": "corner",
+    "left": 255,
+    "right": 295,
+    "src": "https://escapadeconfigstorage.blob.core.windows.net/prod/media/article_media/dimensions/ec8c31ecd68c53a9f4cf/arc_c_255-295.jpg",
+    "path": "/Users/a1/Downloads/arc_c_255-295.jpg",
+    "file": "arc_c_255-295.jpg"
+  },
+  {
+    "type": "corner",
+    "left": 255,
+    "right": 315,
+    "src": "https://escapadeconfigstorage.blob.core.windows.net/prod/media/article_media/dimensions/26022b56cb275a0a5769/arc_c_255-315.jpg",
+    "path": "/Users/a1/Downloads/arc_c_255-315.jpg",
+    "file": "arc_c_255-315.jpg"
+  },
+  {
+    "type": "corner",
+    "left": 275,
+    "right": 255,
+    "src": "https://escapadeconfigstorage.blob.core.windows.net/prod/media/article_media/dimensions/5f6d342e73cd011965a7/arc_c_275-255.jpg",
+    "path": "/Users/a1/Downloads/arc_c_275-255.jpg",
+    "file": "arc_c_275-255.jpg"
+  },
+  {
+    "type": "corner",
+    "left": 275,
+    "right": 275,
+    "src": "https://escapadeconfigstorage.blob.core.windows.net/prod/media/article_media/dimensions/cf161fba67e584004d8a/arc_c_275-275.jpg",
+    "path": "/Users/a1/Downloads/arc_c_275-275.jpg",
+    "file": "arc_c_275-275.jpg"
+  },
+  {
+    "type": "corner",
+    "left": 275,
+    "right": 295,
+    "src": "https://escapadeconfigstorage.blob.core.windows.net/prod/media/article_media/dimensions/74671872e894a0d095aa/arc_c_275-295.jpg",
+    "path": "/Users/a1/Downloads/arc_c_275-295.jpg",
+    "file": "arc_c_275-295.jpg"
+  },
+  {
+    "type": "corner",
+    "left": 275,
+    "right": 315,
+    "src": "https://escapadeconfigstorage.blob.core.windows.net/prod/media/article_media/dimensions/850975e0779bc58efecc/arc_c_275-315.jpg",
+    "path": "/Users/a1/Downloads/arc_c_275-315.jpg",
+    "file": "arc_c_275-315.jpg"
+  },
+  {
+    "type": "corner",
+    "left": 295,
+    "right": 255,
+    "src": "https://escapadeconfigstorage.blob.core.windows.net/prod/media/article_media/dimensions/7412e3eda31d7edf603f/arc_c_295-255.jpg",
+    "path": "/Users/a1/Downloads/arc_c_295-255.jpg",
+    "file": "arc_c_295-255.jpg"
+  },
+  {
+    "type": "corner",
+    "left": 295,
+    "right": 275,
+    "src": "https://escapadeconfigstorage.blob.core.windows.net/prod/media/article_media/dimensions/d23053f94b80aaaeb4e8/arc_c_295-275.jpg",
+    "path": "/Users/a1/Downloads/arc_c_295-275.jpg",
+    "file": "arc_c_295-275.jpg"
+  },
+  {
+    "type": "corner",
+    "left": 295,
+    "right": 295,
+    "src": "https://escapadeconfigstorage.blob.core.windows.net/prod/media/article_media/dimensions/24465cb3b8263a494a6e/arc_c_295-295.jpg",
+    "path": "/Users/a1/Downloads/arc_c_295-295.jpg",
+    "file": "arc_c_295-295.jpg"
+  },
+  {
+    "type": "corner",
+    "left": 295,
+    "right": 315,
+    "src": "https://escapadeconfigstorage.blob.core.windows.net/prod/media/article_media/dimensions/1b254dfe36d993013126/arc_c_295-315.jpg",
+    "path": "/Users/a1/Downloads/arc_c_295-315.jpg",
+    "file": "arc_c_295-315.jpg"
+  },
+  {
+    "type": "corner",
+    "left": 315,
+    "right": 255,
+    "src": "https://escapadeconfigstorage.blob.core.windows.net/prod/media/article_media/dimensions/f3d847ab6e87098be6c3/arc_c_315-255.jpg",
+    "path": "/Users/a1/Downloads/arc_c_315-255.jpg",
+    "file": "arc_c_315-255.jpg"
+  },
+  {
+    "type": "corner",
+    "left": 315,
+    "right": 275,
+    "src": "https://escapadeconfigstorage.blob.core.windows.net/prod/media/article_media/dimensions/ac6c5990abde3bdfe871/arc_c_315-275.jpg",
+    "path": "/Users/a1/Downloads/arc_c_315-275.jpg",
+    "file": "arc_c_315-275.jpg"
+  },
+  {
+    "type": "corner",
+    "left": 315,
+    "right": 295,
+    "src": "https://escapadeconfigstorage.blob.core.windows.net/prod/media/article_media/dimensions/b6adbcdcd5c2d3b309de/arc_c_315-295.jpg",
+    "path": "/Users/a1/Downloads/arc_c_315-295.jpg",
+    "file": "arc_c_315-295.jpg"
+  },
+  {
+    "type": "corner",
+    "left": 315,
+    "right": 315,
+    "src": "https://escapadeconfigstorage.blob.core.windows.net/prod/media/article_media/dimensions/dd04569fe1e752a03de6/arc_c_315-315.jpg",
+    "path": "/Users/a1/Downloads/arc_c_315-315.jpg",
+    "file": "arc_c_315-315.jpg"
+  },
+  {
+    "type": "open-left",
+    "left": 205,
+    "right": 255,
+    "src": "https://escapadeconfigstorage.blob.core.windows.net/prod/media/article_media/dimensions/1fbd910c2771e64b1463/arc_col_205-255.jpg",
+    "path": "/Users/a1/Downloads/arc_col_205-255.jpg",
+    "file": "arc_col_205-255.jpg"
+  },
+  {
+    "type": "open-left",
+    "left": 205,
+    "right": 275,
+    "src": "https://escapadeconfigstorage.blob.core.windows.net/prod/media/article_media/dimensions/b11597bdcbaa569b361b/arc_col_205-275.jpg",
+    "path": "/Users/a1/Downloads/arc_col_205-275.jpg",
+    "file": "arc_col_205-275.jpg"
+  },
+  {
+    "type": "open-left",
+    "left": 205,
+    "right": 295,
+    "src": "https://escapadeconfigstorage.blob.core.windows.net/prod/media/article_media/dimensions/2c774ceaf934d2c0b85b/arc_col_205-295.jpg",
+    "path": "/Users/a1/Downloads/arc_col_205-295.jpg",
+    "file": "arc_col_205-295.jpg"
+  },
+  {
+    "type": "open-left",
+    "left": 205,
+    "right": 315,
+    "src": "https://escapadeconfigstorage.blob.core.windows.net/prod/media/article_media/dimensions/0aa58a296589caa671dc/arc_col_205-315.jpg",
+    "path": "/Users/a1/Downloads/arc_col_205-315.jpg",
+    "file": "arc_col_205-315.jpg"
+  },
+  {
+    "type": "open-left",
+    "left": 225,
+    "right": 255,
+    "src": "https://escapadeconfigstorage.blob.core.windows.net/prod/media/article_media/dimensions/f29df026f32ae505d36f/arc_col_225-255.jpg",
+    "path": "/Users/a1/Downloads/arc_col_225-255.jpg",
+    "file": "arc_col_225-255.jpg"
+  },
+  {
+    "type": "open-left",
+    "left": 225,
+    "right": 275,
+    "src": "https://escapadeconfigstorage.blob.core.windows.net/prod/media/article_media/dimensions/4985036b9b76cab6ed73/arc_col_225-275.jpg",
+    "path": "/Users/a1/Downloads/arc_col_225-275.jpg",
+    "file": "arc_col_225-275.jpg"
+  },
+  {
+    "type": "open-left",
+    "left": 225,
+    "right": 295,
+    "src": "https://escapadeconfigstorage.blob.core.windows.net/prod/media/article_media/dimensions/5a02bab5561ab37cbb9c/arc_col_225-295.jpg",
+    "path": "/Users/a1/Downloads/arc_col_225-295.jpg",
+    "file": "arc_col_225-295.jpg"
+  },
+  {
+    "type": "open-left",
+    "left": 225,
+    "right": 315,
+    "src": "https://escapadeconfigstorage.blob.core.windows.net/prod/media/article_media/dimensions/e57225ce1fc531f8837e/arc_col_225-315.jpg",
+    "path": "/Users/a1/Downloads/arc_col_225-315.jpg",
+    "file": "arc_col_225-315.jpg"
+  },
+  {
+    "type": "open-left",
+    "left": 245,
+    "right": 255,
+    "src": "https://escapadeconfigstorage.blob.core.windows.net/prod/media/article_media/dimensions/0e7ccde69cfaa00b4c63/arc_col_245-255.jpg",
+    "path": "/Users/a1/Downloads/arc_col_245-255.jpg",
+    "file": "arc_col_245-255.jpg"
+  },
+  {
+    "type": "open-left",
+    "left": 245,
+    "right": 275,
+    "src": "https://escapadeconfigstorage.blob.core.windows.net/prod/media/article_media/dimensions/efccb197ab8a1d1e2d9a/arc_col_245-275.jpg",
+    "path": "/Users/a1/Downloads/arc_col_245-275.jpg",
+    "file": "arc_col_245-275.jpg"
+  },
+  {
+    "type": "open-left",
+    "left": 245,
+    "right": 295,
+    "src": "https://escapadeconfigstorage.blob.core.windows.net/prod/media/article_media/dimensions/7b048bc8e1d45cf80a70/arc_col_245-295.jpg",
+    "path": "/Users/a1/Downloads/arc_col_245-295.jpg",
+    "file": "arc_col_245-295.jpg"
+  },
+  {
+    "type": "open-left",
+    "left": 245,
+    "right": 315,
+    "src": "https://escapadeconfigstorage.blob.core.windows.net/prod/media/article_media/dimensions/588f5dab25f7f22c7ff6/arc_col_245-315.jpg",
+    "path": "/Users/a1/Downloads/arc_col_245-315.jpg",
+    "file": "arc_col_245-315.jpg"
+  },
+  {
+    "type": "open-left",
+    "left": 265,
+    "right": 255,
+    "src": "https://escapadeconfigstorage.blob.core.windows.net/prod/media/article_media/dimensions/6855786df8a6a86ed11b/arc_col_265-255.jpg",
+    "path": "/Users/a1/Downloads/arc_col_265-255.jpg",
+    "file": "arc_col_265-255.jpg"
+  },
+  {
+    "type": "open-left",
+    "left": 265,
+    "right": 275,
+    "src": "https://escapadeconfigstorage.blob.core.windows.net/prod/media/article_media/dimensions/39ba538a487647c114fc/arc_col_265-275.jpg",
+    "path": "/Users/a1/Downloads/arc_col_265-275.jpg",
+    "file": "arc_col_265-275.jpg"
+  },
+  {
+    "type": "open-left",
+    "left": 265,
+    "right": 295,
+    "src": "https://escapadeconfigstorage.blob.core.windows.net/prod/media/article_media/dimensions/546c40a93e219d3ea007/arc_col_265-295.jpg",
+    "path": "/Users/a1/Downloads/arc_col_265-295.jpg",
+    "file": "arc_col_265-295.jpg"
+  },
+  {
+    "type": "open-left",
+    "left": 265,
+    "right": 315,
+    "src": "https://escapadeconfigstorage.blob.core.windows.net/prod/media/article_media/dimensions/edf65b4c4db799366eff/arc_col_265-315.jpg",
+    "path": "/Users/a1/Downloads/arc_col_265-315.jpg",
+    "file": "arc_col_265-315.jpg"
+  },
+  {
+    "type": "open-left",
+    "left": 285,
+    "right": 255,
+    "src": "https://escapadeconfigstorage.blob.core.windows.net/prod/media/article_media/dimensions/fdac82cdc77b3fb79709/arc_col_285-255.jpg",
+    "path": "/Users/a1/Downloads/arc_col_285-255.jpg",
+    "file": "arc_col_285-255.jpg"
+  },
+  {
+    "type": "open-left",
+    "left": 285,
+    "right": 275,
+    "src": "https://escapadeconfigstorage.blob.core.windows.net/prod/media/article_media/dimensions/c216599f99ace4ace96d/arc_col_285-275.jpg",
+    "path": "/Users/a1/Downloads/arc_col_285-275.jpg",
+    "file": "arc_col_285-275.jpg"
+  },
+  {
+    "type": "open-left",
+    "left": 285,
+    "right": 295,
+    "src": "https://escapadeconfigstorage.blob.core.windows.net/prod/media/article_media/dimensions/56873b13033ecb16f745/arc_col_285-295.jpg",
+    "path": "/Users/a1/Downloads/arc_col_285-295.jpg",
+    "file": "arc_col_285-295.jpg"
+  },
+  {
+    "type": "open-left",
+    "left": 285,
+    "right": 315,
+    "src": "https://escapadeconfigstorage.blob.core.windows.net/prod/media/article_media/dimensions/026d69147403b71f3188/arc_col_285-315.jpg",
+    "path": "/Users/a1/Downloads/arc_col_285-315.jpg",
+    "file": "arc_col_285-315.jpg"
+  },
+  {
+    "type": "open-right",
+    "left": 255,
+    "right": 205,
+    "src": "https://escapadeconfigstorage.blob.core.windows.net/prod/media/article_media/dimensions/2dcfe219ce17d56d1129/arc_cor_255-205.jpg",
+    "path": "/Users/a1/Downloads/arc_cor_255-205.jpg",
+    "file": "arc_cor_255-205.jpg"
+  },
+  {
+    "type": "open-right",
+    "left": 255,
+    "right": 225,
+    "src": "https://escapadeconfigstorage.blob.core.windows.net/prod/media/article_media/dimensions/3d8264e580f1d782a18b/arc_cor_255-225.jpg",
+    "path": "/Users/a1/Downloads/arc_cor_255-225.jpg",
+    "file": "arc_cor_255-225.jpg"
+  },
+  {
+    "type": "open-right",
+    "left": 255,
+    "right": 245,
+    "src": "https://escapadeconfigstorage.blob.core.windows.net/prod/media/article_media/dimensions/f8377a3726ca0ade4a98/arc_cor_255-245.jpg",
+    "path": "/Users/a1/Downloads/arc_cor_255-245.jpg",
+    "file": "arc_cor_255-245.jpg"
+  },
+  {
+    "type": "open-right",
+    "left": 255,
+    "right": 265,
+    "src": "https://escapadeconfigstorage.blob.core.windows.net/prod/media/article_media/dimensions/baed5bfe1f03b8050410/arc_cor_255-265.jpg",
+    "path": "/Users/a1/Downloads/arc_cor_255-265.jpg",
+    "file": "arc_cor_255-265.jpg"
+  },
+  {
+    "type": "open-right",
+    "left": 255,
+    "right": 285,
+    "src": "https://escapadeconfigstorage.blob.core.windows.net/prod/media/article_media/dimensions/5800e7c787bfd0aeb772/arc_cor_255-285.jpg",
+    "path": "/Users/a1/Downloads/arc_cor_255-285.jpg",
+    "file": "arc_cor_255-285.jpg"
+  },
+  {
+    "type": "open-right",
+    "left": 275,
+    "right": 205,
+    "src": "https://escapadeconfigstorage.blob.core.windows.net/prod/media/article_media/dimensions/6e00f4c3528f372cf644/arc_cor_275-205.jpg",
+    "path": "/Users/a1/Downloads/arc_cor_275-205.jpg",
+    "file": "arc_cor_275-205.jpg"
+  },
+  {
+    "type": "open-right",
+    "left": 275,
+    "right": 225,
+    "src": "https://escapadeconfigstorage.blob.core.windows.net/prod/media/article_media/dimensions/2d472868d7924b4bb7ca/arc_cor_275-225.jpg",
+    "path": "/Users/a1/Downloads/arc_cor_275-225.jpg",
+    "file": "arc_cor_275-225.jpg"
+  },
+  {
+    "type": "open-right",
+    "left": 275,
+    "right": 245,
+    "src": "https://escapadeconfigstorage.blob.core.windows.net/prod/media/article_media/dimensions/df9d9a6055bd53bf9bfb/arc_cor_275-245.jpg",
+    "path": "/Users/a1/Downloads/arc_cor_275-245.jpg",
+    "file": "arc_cor_275-245.jpg"
+  },
+  {
+    "type": "open-right",
+    "left": 275,
+    "right": 265,
+    "src": "https://escapadeconfigstorage.blob.core.windows.net/prod/media/article_media/dimensions/f4e72cc78d4322a4df71/arc_cor_275-265.jpg",
+    "path": "/Users/a1/Downloads/arc_cor_275-265.jpg",
+    "file": "arc_cor_275-265.jpg"
+  },
+  {
+    "type": "open-right",
+    "left": 275,
+    "right": 285,
+    "src": "https://escapadeconfigstorage.blob.core.windows.net/prod/media/article_media/dimensions/186926019b6c4ba179b4/arc_cor_275-285.jpg",
+    "path": "/Users/a1/Downloads/arc_cor_275-285.jpg",
+    "file": "arc_cor_275-285.jpg"
+  },
+  {
+    "type": "open-right",
+    "left": 295,
+    "right": 205,
+    "src": "https://escapadeconfigstorage.blob.core.windows.net/prod/media/article_media/dimensions/59805971af05da1f5387/arc_cor_295-205.jpg",
+    "path": "/Users/a1/Downloads/arc_cor_295-205.jpg",
+    "file": "arc_cor_295-205.jpg"
+  },
+  {
+    "type": "open-right",
+    "left": 295,
+    "right": 225,
+    "src": "https://escapadeconfigstorage.blob.core.windows.net/prod/media/article_media/dimensions/69444e1eb1042a10fdd5/arc_cor_295-225.jpg",
+    "path": "/Users/a1/Downloads/arc_cor_295-225.jpg",
+    "file": "arc_cor_295-225.jpg"
+  },
+  {
+    "type": "open-right",
+    "left": 295,
+    "right": 245,
+    "src": "https://escapadeconfigstorage.blob.core.windows.net/prod/media/article_media/dimensions/a2ae27032ba59a11fb21/arc_cor_295-245.jpg",
+    "path": "/Users/a1/Downloads/arc_cor_295-245.jpg",
+    "file": "arc_cor_295-245.jpg"
+  },
+  {
+    "type": "open-right",
+    "left": 295,
+    "right": 265,
+    "src": "https://escapadeconfigstorage.blob.core.windows.net/prod/media/article_media/dimensions/5382bf97af0ce4fd006e/arc_cor_295-265.jpg",
+    "path": "/Users/a1/Downloads/arc_cor_295-265.jpg",
+    "file": "arc_cor_295-265.jpg"
+  },
+  {
+    "type": "open-right",
+    "left": 295,
+    "right": 285,
+    "src": "https://escapadeconfigstorage.blob.core.windows.net/prod/media/article_media/dimensions/4faffa57b0cb285f466f/arc_cor_295-285.jpg",
+    "path": "/Users/a1/Downloads/arc_cor_295-285.jpg",
+    "file": "arc_cor_295-285.jpg"
+  },
+  {
+    "type": "open-right",
+    "left": 315,
+    "right": 205,
+    "src": "https://escapadeconfigstorage.blob.core.windows.net/prod/media/article_media/dimensions/45e8764df5531a92aa70/arc_cor_315-205.jpg",
+    "path": "/Users/a1/Downloads/arc_cor_315-205.jpg",
+    "file": "arc_cor_315-205.jpg"
+  },
+  {
+    "type": "open-right",
+    "left": 315,
+    "right": 225,
+    "src": "https://escapadeconfigstorage.blob.core.windows.net/prod/media/article_media/dimensions/a7a7bfcc8b97ad5ef5bd/arc_cor_315-225.jpg",
+    "path": "/Users/a1/Downloads/arc_cor_315-225.jpg",
+    "file": "arc_cor_315-225.jpg"
+  },
+  {
+    "type": "open-right",
+    "left": 315,
+    "right": 245,
+    "src": "https://escapadeconfigstorage.blob.core.windows.net/prod/media/article_media/dimensions/91c746d973296f8d8672/arc_cor_315-245.jpg",
+    "path": "/Users/a1/Downloads/arc_cor_315-245.jpg",
+    "file": "arc_cor_315-245.jpg"
+  },
+  {
+    "type": "open-right",
+    "left": 315,
+    "right": 265,
+    "src": "https://escapadeconfigstorage.blob.core.windows.net/prod/media/article_media/dimensions/ef7241dc74d223c8ca3d/arc_cor_315-265.jpg",
+    "path": "/Users/a1/Downloads/arc_cor_315-265.jpg",
+    "file": "arc_cor_315-265.jpg"
+  },
+  {
+    "type": "open-right",
+    "left": 315,
+    "right": 285,
+    "src": "https://escapadeconfigstorage.blob.core.windows.net/prod/media/article_media/dimensions/6e128e56585761009254/arc_cor_315-285.jpg",
+    "path": "/Users/a1/Downloads/arc_cor_315-285.jpg",
+    "file": "arc_cor_315-285.jpg"
+  }
+]

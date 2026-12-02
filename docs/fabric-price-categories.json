@@ -1,0 +1,9 @@
+{
+  "source": "https://configurator.escapade.be/03906cd7-84fd-47a4-8d0f-671f6732257c/2b1a3a35-d00d-4b5a-a441-85c065dcb865",
+  "verifiedOn": "2026-11-29",
+  "evidence": "Fabric chooser labels: Preisklasse A / Preisklasse B. The Axis chooser has the same categories.",
+  "categories": {
+    "Avela": "B", "Eloa": "B", "Lumo": "B", "Noa": "B", "Pluma": "B", "Savio": "B", "Symphonie": "B",
+    "Wesley": "A", "Wiona": "A"
+  }
+}

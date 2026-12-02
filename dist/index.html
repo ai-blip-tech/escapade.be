@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script>
+    if (location.protocol === "file:") {
+      location.replace(`http://127.0.0.1:4173/${location.search}${location.hash}`);
+    }
+  </script>
+  <meta name="theme-color" content="#faf9f5">
+  <meta name="description" content="Configure Escapade furniture and visualise your selected products in your own interior with AI.">
+  <title>Escapade — Furniture configurator</title>
+  <link rel="icon" href="assets/escapade-logo.svg">
+  <link rel="stylesheet" href="styles.css?v=account-login-20261128-1">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="#top" aria-label="Escapade home">
+      <img src="assets/escapade-logo.svg" alt="Escapade">
+      <span>Made personal for you.</span>
+    </a>
+    <div class="header-actions">
+      <button class="projects-button" id="projectsButton" type="button" aria-label="Open my projects">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4.5A1.5 1.5 0 0 1 7.5 3h9A1.5 1.5 0 0 1 18 4.5V21l-6-3.8L6 21V4.5Z"/></svg>
+        <span>My<br>projects</span>
+      </button>
+      <button class="login-button" id="loginButton" type="button" aria-label="Log in to your personal account">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm7 8a7 7 0 0 0-14 0"/></svg>
+        <span>Log in</span>
+      </button>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <span class="eyebrow">The Escapade collection</span>
+      <h1>Your furniture. Your space.</h1>
+      <p>Configure furniture that feels entirely yours — and see how it lives in your room before making a decision.</p>
+    </section>
+
+    <nav class="mode-tabs" role="tablist" aria-label="Furniture tools">
+      <button class="mode-tab active" data-mode="configuration" role="tab" aria-selected="true" type="button">Configuration</button>
+      <button class="mode-tab" data-mode="room" role="tab" aria-selected="false" type="button">In my room <span>AI</span></button>
+      <button class="mode-tab" data-mode="interior" role="tab" aria-selected="false" type="button">Create interior <span>AI</span></button>
+    </nav>
+
+    <section class="mode-panel active" id="configurationPanel" role="tabpanel">
+      <div class="configuration-layout">
+        <div class="product-card">
+          <span class="product-chip" id="productChip">Selected product</span>
+          <button class="expand-button" id="expandProduct" type="button" aria-label="View product full screen">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5m13 5h5v-5M3 8l5-5m8 0 5 5M3 16l5 5m8 0 5-5"/></svg>
+          </button>
+          <div class="product-visual" id="productVisual">
+            <img id="productImage" src="assets/arc-perspective.png" alt="Selected Escapade product">
+            <span class="product-tint" id="productTint" aria-hidden="true"></span>
+          </div>
+          <div class="product-card-footer">
+            <div class="selection-stack">
+              <span class="pocket-badge" id="pocketBadge" hidden><b id="pocketSideIndicator">L</b><span id="pocketBadgeText">escapade</span></span>
+              <span class="selection-chip" id="selectionChip">Avela Brown · 200 cm</span>
+            </div>
+            <div class="gallery-arrows" id="galleryArrows">
+              <button id="galleryPrev" type="button" aria-label="Previous product image">‹</button>
+              <button id="galleryNext" type="button" aria-label="Next product image">›</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="configuration-form">
+          <div class="form-heading">
+            <span class="eyebrow">Make it yours</span>
+            <h2>Every detail matters.</h2>
+          </div>
+
+          <label class="select-row">Model
+            <select id="familySelect" aria-label="Model"></select>
+          </label>
+          <label class="select-row">Configuration
+            <select id="modelSelect" aria-label="Configuration"></select>
+          </label>
+          <label class="select-row" id="widthRow"><span id="widthLabel">Width</span>
+            <select id="widthSelect" aria-label="Width">
+              <option value="180">180 cm</option><option value="200" selected>200 cm</option><option value="220">220 cm</option>
+              <option value="240">240 cm</option><option value="260">260 cm</option><option value="280">280 cm</option>
+            </select>
+          </label>
+          <label class="select-row" id="secondWidthRow" hidden><span id="secondWidthLabel">Right side</span>
+            <select id="secondWidthSelect" aria-label="Right side width"></select>
+          </label>
+          <label class="select-row fabric-row">Fabric
+            <select id="fabricSelect" aria-label="Fabric"></select>
+          </label>
+          <div class="swatch-wrap">
+            <div class="swatches" id="swatches" aria-label="Fabric colours"></div>
+            <p><strong id="colorName">Brown</strong> · Price category <span id="priceCategory">B</span></p>
+          </div>
+          <label class="select-row" id="pocketRow">Side pocket
+            <select id="pocketSelect" aria-label="Side pocket">
+              <option value="None">None</option><option value="Left">Left armrest</option><option value="Right">Right armrest</option>
+            </select>
+          </label>
+          <div class="pocket-personalisation" id="pocketPersonalisation" hidden>
+            <label class="toggle-line"><span><strong>Embroidery</strong><small>Optional · no price change</small></span><input id="embroideryEnabled" type="checkbox" checked></label>
+            <label class="embroidery-field" id="embroideryField">Embroidery text
+              <span><input id="embroideryText" type="text" maxlength="25" value="escapade" aria-label="Embroidery text"><output id="embroideryCount">8/25</output></span>
+            </label>
+          </div>
+
+          <div class="detail-links">
+            <button data-detail="dimensions" type="button">Dimensions &amp; weight</button>
+            <button data-detail="quality" type="button">Quality &amp; warranty</button>
+            <button data-detail="designer" type="button">About the designer</button>
+          </div>
+
+        </div>
+      </div>
+      <div class="price-summary">
+        <div class="price-info">
+          <div class="price-meta">
+            <span>Your configuration</span>
+            <button id="priceDetailsToggle" type="button" aria-expanded="false" aria-controls="priceBreakdown">Price details <b>⌄</b></button>
+          </div>
+          <strong class="configuration-price" id="configurationPrice" aria-live="polite">€891</strong>
+        </div>
+        <button class="primary-button price-save" id="saveConfiguration" type="button">Save configuration <span>↗</span></button>
+      </div>
+      <div class="price-breakdown" id="priceBreakdown" hidden></div>
+      <div class="price-summary-notes">
+        <span>CEE price list · EUR</span>
+        <p class="form-hint" id="configurationRoomHint">See how your chosen product will look at home in the “In my room” tab.</p>
+      </div>
+    </section>
+
+    <section class="mode-panel" id="roomPanel" role="tabpanel" hidden>
+      <div class="ai-intro">
+        <span class="eyebrow">In my room · AI</span>
+        <h2 data-product-copy="Place your {product} at home.">Place your product at home.</h2>
+        <p>Upload a photo, set the placement point and let AI match your product to the room’s scale, light and perspective.</p>
+      </div>
+      <div class="room-tool">
+        <div class="room-controls">
+          <h3 data-product-copy="Your configured {product}">Your configured product</h3>
+          <button class="chosen-product" id="changeRoomConfiguration" type="button" aria-haspopup="dialog" aria-controls="roomCatalog" data-product-label="Change the configured {product}" aria-label="Change the configured product">
+            <img id="roomProductImage" src="assets/arc-model-sofa.png" data-product-alt="Configured {product}" alt="Configured product">
+            <div><strong>Selected product</strong><span id="roomProductSummary">Your configuration</span><small id="roomFabricSummary">Selected upholstery</small></div>
+            <i>↗</i>
+          </button>
+          <h3 class="room-upload-heading">Add your room</h3>
+          <label class="upload-control" for="roomUpload">
+            <input id="roomUpload" type="file" accept="image/png,image/jpeg,image/webp">
+            <span>↥</span><div><strong id="roomUploadLabel">Upload a photo</strong><small>JPG, PNG or WEBP</small></div>
+          </label>
+          <div class="room-light-toolbar">
+            <button class="room-demo-button" id="useDemoRoom" type="button">Use demo room</button>
+            <div class="room-time-toggle" role="group" aria-label="Time of day">
+              <button type="button" data-room-time="day" aria-pressed="true">Day</button>
+              <button type="button" data-room-time="night" aria-pressed="false">Night</button>
+            </div>
+            <label class="room-light-temperature" for="roomLightTemperature">
+              <span>Light temperature <output id="roomLightTemperatureValue" for="roomLightTemperature">3500 K</output></span>
+              <input id="roomLightTemperature" type="range" min="2200" max="6500" step="100" value="3500" aria-label="Light temperature">
+              <small><span>Warm</span><span>Cool</span></small>
+            </label>
+          </div>
+          <p class="tool-note" id="roomPointStatus">Click the image to place your sofa, or upload your own room.</p>
+          <label class="plan-catalog-field" id="roomOrderTargetRow" hidden>Item being replaced in your order<select id="roomOrderTarget" aria-label="Item being replaced in your order"></select></label>
+          <label class="room-prompt" for="roomPrompt">
+            <span>Your brief <small>Optional</small></span>
+            <textarea id="roomPrompt" maxlength="800" data-product-placeholder="For example: place the {product} against the wall and keep the coffee table." placeholder="For example: place the product against the wall and keep the coffee table."></textarea>
+            <output id="roomPromptCount">0/800</output>
+          </label>
+        </div>
+        <div class="room-empty-state" id="roomEmptyState">
+          <span>Room image</span>
+          <strong>Upload a photo to begin</strong>
+          <p data-product-copy="Your configured {product} will be ready to add or replace directly on the image.">Your configured product will be ready to add or replace directly on the image.</p>
+        </div>
+        <div class="room-workspace" id="roomWorkspace" hidden>
+          <div class="workspace-bar"><span id="roomWorkspaceTitle">Click the image to place a point</span><button id="resetRoom" type="button">Clear point</button></div>
+          <div class="room-canvas" id="roomCanvas">
+            <img id="roomBackground" class="room-background" alt="Room selected for AI editing">
+            <button class="room-start-hint" id="roomStartHint" type="button" data-product-label="Click to place your {product}" aria-label="Click to place your product">
+              <span class="room-start-plus" aria-hidden="true">+</span>
+              <strong data-product-copy="Click to place your {product}">Click to place your product</strong>
+              <small>Choose a point, then Create Render</small>
+            </button>
+            <img id="placedSofa" class="placed-sofa" src="assets/arc-perspective.png" data-product-alt="{product} placement preview" alt="Product placement preview" hidden>
+            <div id="placementPoint" class="placement-point-menu" hidden>
+              <span class="point-orbit" aria-hidden="true"></span>
+              <button class="point-action point-action-add" data-point-action="add" data-label="Add" type="button" aria-label="Add the configured product at this point">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+              </button>
+              <button class="point-action point-action-replace" data-point-action="replace" data-label="Replace" type="button" aria-label="Replace the item at this point with the configured product">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M6.1 8.5A7 7 0 0 1 18 7l2 5M17.9 15.5A7 7 0 0 1 6 17l-2-5"/></svg>
+              </button>
+              <button class="point-marker" type="button" aria-label="Selected point"><span></span></button>
+            </div>
+            <div class="processing" id="roomProcessing"><i></i><strong id="roomProcessingTitle">Placing your product…</strong><span>Matching scale, light and perspective</span></div>
+            <span class="result-label" id="roomResultLabel">AI result · Your product</span>
+          </div>
+          <div class="workspace-caption"><span id="roomCanvasInstruction">Set a point, then choose Add or Replace</span><strong>Room geometry preserved</strong></div>
+          <div class="room-render-bar">
+            <button class="primary-button" id="generateRoom" type="button" disabled>Create render <span>AI</span></button>
+          </div>
+          <section class="render-history" id="renderHistory" aria-labelledby="renderHistoryTitle">
+            <div class="render-history-head">
+              <div><span>Current session</span><h3 id="renderHistoryTitle">Render history</h3></div>
+              <small id="renderHistoryCount">0 renders</small>
+            </div>
+            <div class="render-history-empty" id="renderHistoryEmpty">Generated images will appear here.</div>
+            <div class="render-history-list" id="renderHistoryList"></div>
+          </section>
+        </div>
+      </div>
+    </section>
+
+    <section class="mode-panel" id="interiorPanel" role="tabpanel" hidden>
+      <div class="ai-intro">
+        <span class="eyebrow">Create interior · AI</span>
+        <h2>Compose the whole room.</h2>
+        <p>Arrange your selected furniture on a measured plan, add key pieces and generate a realistic interior from the layout.</p>
+      </div>
+      <div class="layout-tool">
+        <div class="layout-controls">
+          <div class="room-size-heading"><h3>Room size</h3><strong id="roomArea">27.0 m²</strong></div>
+          <div class="dimension-fields">
+            <label>Width<input id="roomWidth" type="number" min="2500" max="14000" step="100" value="6000"><span>mm</span></label>
+            <label>Depth<input id="roomDepth" type="number" min="2200" max="11000" step="100" value="4500"><span>mm</span></label>
+          </div>
+          <h3>Add items</h3>
+          <div class="plan-template-grid" id="planTemplates">
+            <button data-plan-add="arc" type="button"><i class="shape-sofa"></i><span>Sofa</span></button>
+            <button data-plan-add="armchair" type="button"><i class="shape-chair"></i><span>Armchair</span></button>
+            <button data-plan-add="coffee-table" type="button"><i class="shape-table"></i><span>Coffee table</span></button>
+            <button data-plan-add="rug" type="button"><i class="shape-rug"></i><span>Rug</span></button>
+          </div>
+          <div class="selected-item" id="selectedItem" hidden>
+            <span>Selected item</span>
+            <div class="selected-item-preview">
+              <div class="selected-item-media"><img id="selectedItemImage" alt="Selected item preview"><i id="selectedItemShape"></i></div>
+              <div><strong id="selectedItemName">Selected product</strong><small id="selectedItemSize">2000 × 1070 mm</small></div>
+            </div>
+          </div>
+          <p class="plan-select-note" id="planSelectNote">Select an item on the plan. Double-click it to reveal eight resize handles.</p>
+          <label class="plan-brief" for="planInstruction"><span>Interior brief <small>Optional</small></span><textarea id="planInstruction" maxlength="1000" placeholder="For example: calm premium living room, light walls, natural oak floor and daylight."></textarea></label>
+        </div>
+        <div class="plan-workspace">
+          <div class="workspace-bar"><span>Living room · top view</span><div><button id="zoomOut" type="button">−</button><b id="zoomValue">100%</b><button id="zoomIn" type="button">+</button></div></div>
+          <div class="plan-viewport" id="planViewport">
+            <div class="plan-board" id="planBoard">
+              <span class="measure width" id="planWidth">6000 mm</span><span class="measure depth" id="planDepth">4500 mm</span>
+              <button class="room-resize-handle room-resize-width" id="resizeRoomWidth" type="button" aria-label="Resize room width"></button>
+              <button class="room-resize-handle room-resize-depth" id="resizeRoomDepth" type="button" aria-label="Resize room depth"></button>
+              <div class="distance-guides" id="distanceGuides" aria-hidden="true"></div>
+              <div class="plan-snap-guides" id="planSnapGuides" aria-hidden="true"></div>
+              <div class="plan-items-layer" id="planItemsLayer"></div>
+              <button class="plan-camera" id="planCamera" type="button" aria-label="Camera position" hidden><i></i><span></span></button>
+              <div class="plan-context-menu" id="planContextMenu" hidden><button id="openPlanCatalog" type="button">Add from catalog</button></div>
+              <div class="plan-empty" id="planEmpty"><strong data-product-copy="Start with the configured {product}">Start with your configured product</strong><span>Add it from the left panel, then arrange the room.</span></div>
+            </div>
+            <div class="processing plan-processing" id="planProcessing"><i></i><strong>Creating the interior…</strong><span>Matching the plan, furniture and finishes</span></div>
+          </div>
+          <div class="workspace-caption"><span>Drag · double-click to resize · right-click for catalog · Ctrl C/V/X · Ctrl Z · Esc · Delete</span><strong id="itemCount">0 items</strong></div>
+          <div class="plan-final-actions">
+            <label class="plan-surface-reference" for="floorUpload"><input id="floorUpload" type="file" accept="image/png,image/jpeg,image/webp"><span>↥</span><div><small>Floor</small><b id="floorUploadLabel">Add reference</b></div></label>
+            <label class="plan-surface-reference" for="wallUpload"><input id="wallUpload" type="file" accept="image/png,image/jpeg,image/webp"><span>↥</span><div><small>Walls</small><b id="wallUploadLabel">Add reference</b></div></label>
+            <button class="primary-button plan-create-render" id="generateInterior" type="button" disabled>Create render <span>AI</span></button>
+          </div>
+          <p class="plan-render-status" id="planRenderStatus" role="status" aria-live="polite"></p>
+          <div class="interior-result" id="interiorResult">
+            <img id="interiorResultImage" alt="AI interior created from the plan">
+            <div><small>AI render from your layout</small><strong>Your furniture, composed for the room.</strong><span><button id="editInteriorResult" type="button">Edit</button><a id="downloadInteriorResult" href="#" download>Download</a><button id="toOrder" type="button">To Order</button></span></div>
+          </div>
+          <section class="plan-render-history" aria-labelledby="planHistoryTitle"><div class="render-history-head"><div><span>Current session</span><h3 id="planHistoryTitle">Interior history</h3></div><small id="planHistoryCount">0 renders</small></div><div class="render-history-empty" id="planHistoryEmpty">Plan renders will appear here.</div><div class="render-history-list" id="planHistoryList"></div></section>
+        </div>
+      </div>
+    </section>
+
+    <section class="closing-copy">
+      <p>Designed to fit your life.</p>
+      <p>Configuration and AI visualisation, in one place.</p>
+      <button id="shareButton" type="button">Share <span>↗</span></button>
+    </section>
+  </main>
+
+  <aside class="drawer" id="detailDrawer" aria-hidden="true">
+    <button class="drawer-backdrop" data-close-drawer type="button" aria-label="Close details"></button>
+    <div class="drawer-sheet"><button class="drawer-close" data-close-drawer type="button" aria-label="Close">×</button><div id="drawerContent"></div></div>
+  </aside>
+
+  <aside class="projects-drawer" id="projectsDrawer" aria-hidden="true">
+    <button class="drawer-backdrop" data-close-projects type="button" aria-label="Close projects"></button>
+    <div class="projects-sheet">
+      <div><span class="eyebrow">Saved locally</span><h2>My projects</h2><button data-close-projects type="button">×</button></div>
+      <div id="projectsList" class="projects-list"></div>
+    </div>
+  </aside>
+
+  <aside class="render-lightbox" id="renderLightbox" aria-hidden="true" hidden>
+    <button class="render-lightbox-backdrop" data-close-render type="button" aria-label="Close render preview"></button>
+    <div class="render-lightbox-panel" role="dialog" aria-modal="true" aria-labelledby="renderLightboxTitle">
+      <div class="render-lightbox-bar">
+        <div><span>AI render</span><strong id="renderLightboxTitle">Your furniture in the room</strong></div>
+        <div><a id="renderLightboxDownload" href="#" download>Download</a><button data-close-render type="button" aria-label="Close">×</button></div>
+      </div>
+      <img id="renderLightboxImage" alt="Generated room render">
+    </div>
+  </aside>
+
+  <aside class="plan-catalog" id="planCatalog" aria-hidden="true" hidden>
+    <button class="plan-catalog-backdrop" data-close-plan-catalog type="button" aria-label="Close catalog"></button>
+    <div class="plan-catalog-panel" role="dialog" aria-modal="true" aria-labelledby="planCatalogTitle">
+      <div class="plan-catalog-head"><div><span data-product-copy="Escapade {product}">Escapade</span><h2 id="planCatalogTitle">Add from catalog</h2></div><button data-close-plan-catalog type="button" aria-label="Close">×</button></div>
+      <div class="plan-catalog-preview"><img id="planCatalogImage" data-product-alt="Selected {product} configuration" alt="Selected product configuration"><span id="planCatalogLabel">Selected product</span></div>
+      <label class="plan-catalog-field">Saved configuration<select id="planSavedConfiguration" aria-label="Saved product configuration"></select></label>
+      <label class="plan-catalog-field">Model<select id="planCatalogFamily" aria-label="Catalog model"></select></label>
+      <label class="plan-catalog-field">Configuration<select id="planCatalogModel" aria-label="Catalog configuration"></select></label>
+      <label class="plan-catalog-field">Width<select id="planCatalogWidth" aria-label="Catalog width"></select></label>
+      <label class="plan-catalog-field" id="planCatalogSecondWidthRow" hidden>Right side<select id="planCatalogSecondWidth" aria-label="Catalog right side width"></select></label>
+      <div class="plan-catalog-colours"><span>Fabric colour</span><div id="planCatalogColours" role="group" aria-label="Catalog fabric colours"></div></div>
+      <label class="plan-catalog-field">Fabric<select id="planCatalogFabric" aria-label="Catalog fabric"></select></label>
+      <div class="plan-catalog-summary"><span>Plan dimensions</span><strong id="planCatalogDimensions">2000 × 1070 mm</strong></div>
+      <button class="primary-button" id="applyPlanCatalog" type="button">Apply to plan <span>↗</span></button>
+    </div>
+  </aside>
+
+  <aside class="plan-catalog" id="roomCatalog" aria-hidden="true" hidden>
+    <button class="plan-catalog-backdrop" data-close-room-catalog type="button" aria-label="Close product configurator"></button>
+    <div class="plan-catalog-panel" role="dialog" aria-modal="true" aria-labelledby="roomCatalogTitle">
+      <div class="plan-catalog-head"><div><span data-product-copy="Escapade {product}">Escapade</span><h2 id="roomCatalogTitle" data-product-copy="Choose your {product}">Choose your product</h2></div><button data-close-room-catalog type="button" aria-label="Close">×</button></div>
+      <div class="plan-catalog-preview"><img id="roomCatalogImage" data-product-alt="Selected {product} configuration" alt="Selected product configuration"><span id="roomCatalogLabel">Selected product</span></div>
+      <label class="plan-catalog-field">Model<select id="roomCatalogFamily" aria-label="Room model"></select></label>
+      <label class="plan-catalog-field">Configuration<select id="roomCatalogModel" aria-label="Room configuration"></select></label>
+      <label class="plan-catalog-field">Width<select id="roomCatalogWidth" aria-label="Room product width"></select></label>
+      <label class="plan-catalog-field" id="roomCatalogSecondWidthRow" hidden>Right side<select id="roomCatalogSecondWidth" aria-label="Room product right side width"></select></label>
+      <div class="plan-catalog-colours"><span>Fabric colour</span><div id="roomCatalogColours" role="group" aria-label="Room fabric colours"></div></div>
+      <label class="plan-catalog-field">Fabric<select id="roomCatalogFabric" aria-label="Room fabric"></select></label>
+      <div class="plan-catalog-summary"><span>Configuration dimensions</span><strong id="roomCatalogDimensions">2000 × 1070 mm</strong></div>
+      <button class="primary-button" id="applyRoomCatalog" data-product-copy="Use this {product} " type="button">Use this product <span>↗</span></button>
+    </div>
+  </aside>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="pricing-data.js"></script>
+  <script src="catalog-data.js"></script>
+  <script src="axis-gallery-data.js"></script>
+  <script src="axis-eloa-gallery-data.js"></script>
+  <script src="arc-eloa-gallery-data.js"></script>
+  <script src="product-details.js"></script>
+  <script src="project-store.js"></script>
+  <script src="app.js?v=meeting-20261128-1"></script>
+</body>
+</html>

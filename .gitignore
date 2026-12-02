@@ -1,0 +1,10 @@
+.env*
+!.env.example
+node_modules/
+.DS_Store
+.openai/
+*.log
+/*.png
+/01
+/docs/norr-commercial-proposal-mechanics.md
+coverage/
