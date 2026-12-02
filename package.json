@@ -8,6 +8,7 @@
   "scripts": {
     "start": "node server.mjs",
     "test": "node scripts/check-order.mjs && node scripts/check-axis.mjs && node scripts/check-arc-eloa.mjs && node scripts/check-lighting.mjs && node scripts/check-api-credential.mjs",
-    "test:system": "python3 -B scripts/check-system-setup.py"
+    "test:system": "python3 -B scripts/check-system-setup.py",
+    "test:terminal": "python3 -B scripts/check-ssh-prompts.py"
   }
 }

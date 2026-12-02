@@ -26,6 +26,8 @@ import struct
 import subprocess
 import sys
 import tempfile
+import termios
+import warnings
 
 IP = '147.45.165.151'
 APP = '/opt/room-configurator'
@@ -577,13 +579,42 @@ class Installer:
 
     @staticmethod
     def ask(existing=False):
-        with open('/dev/tty', 'r+') as tty:
-            tty.write("Email for Let's Encrypt (execution accepts its subscriber agreement): "); tty.flush()
-            email = tty.readline().strip()
-            key = getpass.getpass('API key (hidden, not exported): ', stream=tty)
-            tty.write(f'Image model [{MODEL}]: '); tty.flush()
-            model = tty.readline().strip() or MODEL
-        return email, key, model
+        # stdin contains the embedded Python program, not user responses. Open
+        # the controlling terminal independently for reading and writing. r+
+        # creates BufferedRandom, which rejects a non-seekable tty on Python.
+        try:
+            with open('/dev/tty', 'r', encoding='utf-8') as reader, open('/dev/tty', 'w', encoding='utf-8', buffering=1) as writer:
+                if not reader.isatty() or not writer.isatty():
+                    raise SetupError('A controlling SSH terminal is required; reconnect using ssh -t or the Timeweb console.')
+                os.set_inheritable(reader.fileno(), False)
+                os.set_inheritable(writer.fileno(), False)
+                original = termios.tcgetattr(reader.fileno())
+                def line(prompt):
+                    writer.write(prompt)
+                    writer.flush()
+                    value = reader.readline()
+                    if not value:
+                        raise EOFError('Terminal input ended')
+                    return value.strip()
+                try:
+                    email = line("Email for Let's Encrypt (execution accepts its subscriber agreement): ")
+                    with warnings.catch_warnings():
+                        # Never fall back to echoing the key or consuming stdin
+                        # when the platform cannot disable terminal echo.
+                        warnings.simplefilter('error', getpass.GetPassWarning)
+                        key = getpass.getpass('API key (hidden, not exported): ', stream=writer)
+                    model = line(f'Image model [{MODEL}]: ') or MODEL
+                    return email, key, model
+                finally:
+                    # Restore the caller's tty on success, EOF, Ctrl-C and errors.
+                    already_failing = sys.exc_info()[0] is not None
+                    try:
+                        termios.tcsetattr(reader.fileno(), termios.TCSADRAIN, original)
+                    except (OSError, termios.error):
+                        if not already_failing:
+                            raise SetupError('The SSH terminal was lost; no system setup was started.') from None
+        except (OSError, EOFError, termios.error, getpass.GetPassWarning) as error:
+            raise SetupError('Interactive terminal input is unavailable or ended. Use an SSH terminal (ssh -t) or the Timeweb console; no installation was started.') from error
 
     def install_packages(self):
         missing = []
