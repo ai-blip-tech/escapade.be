@@ -1065,16 +1065,7 @@ function setupRoomTool() {
         ...(completedAction === "replace" ? { replacement: { name: "item under the marker" } } : { placement: { name: productName(renderSelection) } }),
       };
       window.__lastRoomDesignRequest = { ...payload, roomImage: "[image]", referenceImage: "[image]", pointEdit: { ...payload.pointEdit, markedImage: "[image]" } };
-      const response = await fetch("/api/generate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "Idempotency-Key": crypto.randomUUID() },
-        body: JSON.stringify(payload),
-      });
-      if (!response.ok) {
-        const message = (await response.json().catch(() => null))?.error || `Render failed (${response.status}).`;
-        throw new Error(message);
-      }
-      const generatedImage = await blobAsDataUrl(await response.blob());
+      const generatedImage = await blobAsDataUrl(await RenderClient.generate(payload));
       addHistoryRender(generatedImage, completedAction, renderSelection, renderedItems, renderLighting);
       if (generationVersion !== roomSessionVersion) {
         toast("Previous render saved to history");
@@ -1749,9 +1740,7 @@ function setupPlanTool() {
     try {
       const references = await Promise.all(referencePackage().map(async item => ({ ...item, image: await imageSourceAsDataUrl(item.image) })));
       const payload = { operation: "plan_render", prompt: $("#planInstruction").value.trim(), outputSize: "1536x1024", planRender: { planImage: await planImage(planSnapshot), room: { width: planSnapshot.room.width, length: planSnapshot.room.depth }, items: planSnapshot.items.map(({ name, type, kind, width, depth, x, y, rotation, referenceName, arcConfig }) => ({ name, type, kind, width, depth, x, y, rotation, referenceName, upholstery: arcConfig ? `${arcConfig.fabric} ${arcConfig.colour}` : '' })), referenceImages: references.map(item => item.image), referenceManifest: references.map((item, index) => ({ imageNumber: index + 2, role: item.role, name: item.name })), camera: planSnapshot.camera } };
-      const response = await fetch("/api/generate", { method: "POST", headers: { "Content-Type": "application/json", "Idempotency-Key": crypto.randomUUID() }, body: JSON.stringify(payload) });
-      if (!response.ok) throw new Error((await response.json().catch(() => null))?.error || `Render failed (${response.status}).`);
-      const source = await blobAsDataUrl(await response.blob());
+      const source = await blobAsDataUrl(await RenderClient.generate(payload));
       $("#interiorResultImage").src = source; $("#downloadInteriorResult").href = source; $("#downloadInteriorResult").download = `escapade-interior-${Date.now()}.webp`; $("#interiorResult").classList.add("show");
       plan.currentResultSelection = copyArcSelection(proposalSelection);
       plan.currentResultItems = proposalItems;

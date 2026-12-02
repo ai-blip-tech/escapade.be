@@ -5,6 +5,7 @@ import { extname, join, normalize, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { applyRoomLighting } from './lighting-scenario.mjs';
 import { configuredApiKey } from './api-credential.mjs';
+import { createRenderJobsHandler } from './render-jobs.mjs';
 
 const projectRoot = fileURLToPath(new URL(".", import.meta.url));
 const staticRoot = join(projectRoot, "dist");
@@ -151,76 +152,75 @@ function promptForPlan(planRender, userPrompt) {
   ].filter(Boolean).join("\n");
 }
 
-async function generateImage(request, response) {
-  if (!apiKey) return sendJson(response, 503, { error: `${publicEngineName} is temporarily unavailable.` });
-  try {
-    const body = await readJson(request);
-    const operation = body.operation === "replace" ? "replace" : body.operation === "place" ? "place" : body.operation === "plan_render" ? "plan_render" : null;
-    const outputSize = ["1536x1024", "1024x1536", "1024x1024"].includes(body.outputSize) ? body.outputSize : "1536x1024";
-    if (operation === "plan_render") {
-      const planRender = body.planRender;
-      if (!planRender?.planImage || !Array.isArray(planRender.items) || !planRender.items.length) throw new Error("Add at least one item to a valid floor plan.");
-      const planImage = dataUrlToBlob(planRender.planImage, "Floor plan");
-      const references = (Array.isArray(planRender.referenceImages) ? planRender.referenceImages : []).slice(0, 8).map((source, index) => dataUrlToBlob(source, `Plan reference ${index + 1}`));
-      const form = new FormData();
-      form.set("model", imageModel);
-      form.set("prompt", promptForPlan(planRender, body.prompt));
-      form.append("image[]", planImage.blob, planImage.filename);
-      references.forEach(reference => form.append("image[]", reference.blob, reference.filename));
-      form.set("size", outputSize);
-      form.set("quality", "medium");
-      form.set("output_format", "webp");
-      const upstream = await fetch("https://api.openai.com/v1/images/edits", { method: "POST", headers: { Authorization: `Bearer ${apiKey}` }, body: form });
-      const result = await upstream.json();
-      if (!upstream.ok) {
-        console.error(`[${publicEngineName}] provider request failed`, { status: upstream.status, message: result?.error?.message || "unknown" });
-        return sendJson(response, upstream.status, { error: `${publicEngineName} could not complete the render. Please try again.` });
-      }
-      const base64 = result?.data?.[0]?.b64_json;
-      if (!base64) return sendJson(response, 502, { error: `${publicEngineName} returned no image. Please try again.` });
-      const image = Buffer.from(base64, "base64");
-      response.writeHead(200, { "Content-Type": "image/webp", "Cache-Control": "no-store", "Content-Length": image.length });
-      response.end(image);
-      return;
-    }
-    const point = body.pointEdit;
-    if (!operation || !point || !Number.isFinite(point.x) || !Number.isFinite(point.y)) throw new Error("Choose Add or Replace and set a valid point.");
+async function renderForm(form) {
+  const upstream = await fetch("https://api.openai.com/v1/images/edits", {
+    method: "POST", headers: { Authorization: `Bearer ${apiKey}` }, body: form,
+    signal: AbortSignal.timeout(15 * 60 * 1000),
+  });
+  const result = await upstream.json();
+  if (!upstream.ok) {
+    console.error(`[${publicEngineName}] provider request failed`, { status: upstream.status, code: result?.error?.code || "unknown" });
+    throw new Error(`${publicEngineName} could not complete the render. Please try again.`);
+  }
+  const base64 = result?.data?.[0]?.b64_json;
+  if (!base64) throw new Error(`${publicEngineName} returned no image. Please try again.`);
+  return Buffer.from(base64, "base64");
+}
 
-    const room = dataUrlToBlob(body.roomImage, "Room image");
-    const marked = dataUrlToBlob(point.markedImage, "Marked room image");
-    const reference = dataUrlToBlob(body.referenceImage, "Product reference image");
+async function renderImage(body) {
+  if (!apiKey) throw new Error(`${publicEngineName} is temporarily unavailable.`);
+  const operation = body.operation === "replace" ? "replace" : body.operation === "place" ? "place" : body.operation === "plan_render" ? "plan_render" : null;
+  const outputSize = ["1536x1024", "1024x1536", "1024x1024"].includes(body.outputSize) ? body.outputSize : "1536x1024";
+  if (operation === "plan_render") {
+    const planRender = body.planRender;
+    if (!planRender?.planImage || !Array.isArray(planRender.items) || !planRender.items.length) throw new Error("Add at least one item to a valid floor plan.");
+    const planImage = dataUrlToBlob(planRender.planImage, "Floor plan");
+    const references = (Array.isArray(planRender.referenceImages) ? planRender.referenceImages : []).slice(0, 8).map((source, index) => dataUrlToBlob(source, `Plan reference ${index + 1}`));
     const form = new FormData();
     form.set("model", imageModel);
-    form.set("prompt", applyRoomLighting(furniturePromptFor(operation, point, body.userPrompt), body.lighting));
-    form.append("image[]", room.blob, room.filename);
-    form.append("image[]", marked.blob, marked.filename);
-    form.append("image[]", reference.blob, reference.filename);
+    form.set("prompt", promptForPlan(planRender, body.prompt));
+    form.append("image[]", planImage.blob, planImage.filename);
+    references.forEach(reference => form.append("image[]", reference.blob, reference.filename));
     form.set("size", outputSize);
     form.set("quality", "medium");
     form.set("output_format", "webp");
+    return renderForm(form);
+  }
+  const point = body.pointEdit;
+  if (!operation || !point || !Number.isFinite(point.x) || !Number.isFinite(point.y)) throw new Error("Choose Add or Replace and set a valid point.");
 
-    const upstream = await fetch("https://api.openai.com/v1/images/edits", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${apiKey}` },
-      body: form,
-    });
-    const result = await upstream.json();
-    if (!upstream.ok) {
-      console.error(`[${publicEngineName}] provider request failed`, { status: upstream.status, message: result?.error?.message || "unknown" });
-      return sendJson(response, upstream.status, { error: `${publicEngineName} could not complete the render. Please try again.` });
-    }
-    const base64 = result?.data?.[0]?.b64_json;
-    if (!base64) return sendJson(response, 502, { error: `${publicEngineName} returned no image. Please try again.` });
-    const image = Buffer.from(base64, "base64");
+  const room = dataUrlToBlob(body.roomImage, "Room image");
+  const marked = dataUrlToBlob(point.markedImage, "Marked room image");
+  const reference = dataUrlToBlob(body.referenceImage, "Product reference image");
+  const form = new FormData();
+  form.set("model", imageModel);
+  form.set("prompt", applyRoomLighting(furniturePromptFor(operation, point, body.userPrompt), body.lighting));
+  form.append("image[]", room.blob, room.filename);
+  form.append("image[]", marked.blob, marked.filename);
+  form.append("image[]", reference.blob, reference.filename);
+  form.set("size", outputSize);
+  form.set("quality", "medium");
+  form.set("output_format", "webp");
+
+  return renderForm(form);
+}
+
+// Keep the old endpoint compatible with pages opened before this update.
+async function generateImage(request, response) {
+  if (!apiKey) return sendJson(response, 503, { error: `${publicEngineName} is temporarily unavailable.` });
+  try {
+    const image = await renderImage(await readJson(request));
     response.writeHead(200, { "Content-Type": "image/webp", "Cache-Control": "no-store", "Content-Length": image.length });
     response.end(image);
   } catch (error) {
+    console.error(`[${publicEngineName}] legacy render failed`, { name: error.name });
     const message = error instanceof Error ? error.message : "";
     const safeInputError = /^(Request is too large\.|Invalid JSON request\.|Add at least one item|Choose Add or Replace|.+ must be a PNG, JPEG or WebP image\.|.+ has an invalid size\.)/.test(message);
-    if (!safeInputError) console.error(`[${publicEngineName}] render failed`, error);
     sendJson(response, safeInputError ? 400 : 502, { error: safeInputError ? message : `${publicEngineName} could not complete the render. Please try again.` });
   }
 }
+
+const handleRenderJobs = createRenderJobsHandler({ render: renderImage, readBody: readJson });
 
 async function serveStatic(request, response, pathname) {
   const relative = pathname === "/" ? "index.html" : decodeURIComponent(pathname).replace(/^\/+/, "");
@@ -240,6 +240,7 @@ const server = http.createServer(async (request, response) => {
   if (request.method === "GET" && url.pathname === "/api/health") {
     return sendJson(response, 200, { ok: true, apiConfigured: Boolean(apiKey), model: publicEngineName });
   }
+  if (await handleRenderJobs(request, response, url.pathname)) return;
   if (request.method === "POST" && url.pathname === "/api/generate") return generateImage(request, response);
   if (request.method === "GET" || request.method === "HEAD") return serveStatic(request, response, url.pathname);
   sendJson(response, 405, { error: "Method not allowed." });
