@@ -4,6 +4,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { extname, join, normalize, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { applyRoomLighting } from './lighting-scenario.mjs';
+import { configuredApiKey } from './api-credential.mjs';
 
 const projectRoot = fileURLToPath(new URL(".", import.meta.url));
 const staticRoot = join(projectRoot, "dist");
@@ -19,12 +20,11 @@ function loadEnvFile(path) {
   }
 }
 
-[
-  process.env.ROOM_DESIGN_ENV_FILE,
-  join(projectRoot, ".env.local"),
-].forEach(loadEnvFile);
+if (!process.env.CREDENTIALS_DIRECTORY) {
+  [process.env.ROOM_DESIGN_ENV_FILE, join(projectRoot, ".env.local")].forEach(loadEnvFile);
+}
 
-const apiKey = process.env.OPENAI_API_KEY;
+const apiKey = configuredApiKey();
 const imageModel = process.env.OPENAI_IMAGE_MODEL || "gpt-image-2.5-sunburst";
 const publicEngineName = "Nor Image Generation";
 const port = Number(process.env.PORT || 4173);

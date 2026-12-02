@@ -8,3 +8,4 @@ node_modules/
 /01
 /docs/norr-commercial-proposal-mechanics.md
 coverage/
+__pycache__/

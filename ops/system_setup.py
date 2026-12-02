@@ -1,0 +1,887 @@
+"""Escapade system preparation only. No application download or deployment.
+
+Root invocation is intentionally restricted to one server. The generated shell
+installer embeds this module; tests use the same implementation with fake OS
+commands and a temporary filesystem. APT/ACME external effects are not reversible:
+installed packages, package indexes and CA registrations may remain after failure.
+Managed configuration, credentials and service state are journalled and restored.
+"""
+import contextlib
+import fcntl
+import getpass
+import grp
+import hashlib
+import ipaddress
+import json
+import os
+from pathlib import Path
+import pwd
+import re
+import secrets
+import shutil
+import signal
+import socket
+import stat
+import struct
+import subprocess
+import sys
+import tempfile
+
+IP = '147.45.165.151'
+APP = '/opt/room-configurator'
+BASE = '/etc/room-configurator'
+STATE = '/var/lib/room-configurator-setup'
+LOG = '/var/lib/room-configurator-logs'
+APP_UNIT = 'room-configurator.service'
+WEB_UNIT = 'room-configurator-nginx.service'
+RENEW_UNIT = 'room-configurator-renew.service'
+TIMER = 'room-configurator-renew.timer'
+UNITS = (APP_UNIT, WEB_UNIT, RENEW_UNIT, TIMER)
+GLOBAL_UNITS = ('nginx.service', 'certbot.timer')
+UNIT_DIR = '/etc/systemd/system/'
+SUDOERS = '/etc/sudoers.d/room-configurator'
+POLICY = '/usr/sbin/policy-rc.d'
+MANAGED = (BASE, SUDOERS, *(UNIT_DIR + u for u in UNITS))
+AUX = (LOG, '/var/lib/room-configurator-acme', '/var/lib/room-configurator-http', '/run/room-configurator-nginx')
+SNAPSHOTS = (*MANAGED, *AUX, POLICY, STATE + '/complete.json')
+SCHEMA = 2
+MODEL = 'gpt-image-2.5-sunburst'
+MARK = '# room-configurator-managed-v2'
+
+
+class SetupError(Exception):
+    pass
+
+
+def digest(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def sync_directory(path):
+    fd = os.open(path, os.O_RDONLY)
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+
+
+def domain_ok(value):
+    return len(value) <= 253 and bool(re.fullmatch(r'(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}', value))
+
+
+class DNS:
+    """Real A/AAAA DNS queries (not NSS/getent, which can hide AAAA records)."""
+    def __init__(self, resolv='/etc/resolv.conf'):
+        self.servers = [line.split()[1] for line in Path(resolv).read_text().splitlines()
+                        if line.split()[:1] == ['nameserver']]
+
+    @staticmethod
+    def name(data, offset, seen=None):
+        seen = set() if seen is None else seen
+        if offset in seen or len(seen) > 64:
+            raise SetupError('Invalid compressed DNS name')
+        seen.add(offset)
+        parts = []
+        while True:
+            if offset >= len(data):
+                raise SetupError('Truncated DNS name')
+            size = data[offset]
+            if size & 0xc0 == 0xc0:
+                if offset + 1 >= len(data):
+                    raise SetupError('Truncated DNS pointer')
+                tail, _ = DNS.name(data, ((size & 63) << 8) | data[offset + 1], seen)
+                return '.'.join(parts + [tail]), offset + 2
+            if size & 0xc0 or size > 63:
+                raise SetupError('Invalid DNS label')
+            offset += 1
+            if not size:
+                return '.'.join(parts), offset
+            if offset + size > len(data):
+                raise SetupError('Truncated DNS label')
+            parts.append(data[offset:offset + size].decode('ascii').lower())
+            offset += size
+
+    @staticmethod
+    def parse(data, ident, domain, kind):
+        if len(data) < 12:
+            raise SetupError('Truncated DNS reply')
+        rid, flags, qn, an, _, _ = struct.unpack('!6H', data[:12])
+        if rid != ident or not flags & 0x8000 or flags & 0x7800 or flags & 0x0200 or flags & 15 or qn != 1:
+            raise SetupError('DNS error, truncated answer or NXDOMAIN')
+        name, pos = DNS.name(data, 12)
+        if name != domain or data[pos:pos + 4] != struct.pack('!HH', kind, 1):
+            raise SetupError('DNS question mismatch')
+        pos += 4
+        records, aliases = {}, {}
+        for _ in range(an):
+            owner, pos = DNS.name(data, pos)
+            if pos + 10 > len(data):
+                raise SetupError('Truncated DNS record')
+            typ, cls, _, size = struct.unpack('!HHIH', data[pos:pos + 10])
+            pos += 10
+            end = pos + size
+            if end > len(data):
+                raise SetupError('Truncated DNS data')
+            if cls == 1 and typ == 5:
+                alias, _ = DNS.name(data, pos)
+                aliases[owner] = alias
+            if cls == 1 and typ == kind and size != (4 if kind == 1 else 16):
+                raise SetupError('Invalid DNS address length')
+            if cls == 1 and typ == kind:
+                records.setdefault(owner, set()).add(str(ipaddress.ip_address(data[pos:end])))
+            pos = end
+        owner, visited = domain, set()
+        while owner in aliases:
+            if owner in visited:
+                raise SetupError('DNS CNAME loop')
+            visited.add(owner)
+            owner = aliases[owner]
+        return records.get(owner, set())
+
+    def query(self, server, domain, kind):
+        ident = secrets.randbits(16)
+        labels = b''.join(bytes([len(x)]) + x.encode('ascii') for x in domain.split('.')) + b'\0'
+        packet = struct.pack('!6H', ident, 0x100, 1, 0, 0, 0) + labels + struct.pack('!HH', kind, 1)
+        family = socket.AF_INET6 if ':' in server else socket.AF_INET
+        with socket.socket(family, socket.SOCK_DGRAM) as sock:
+            sock.settimeout(5)
+            sock.connect((server, 53))
+            sock.send(packet)
+            data = sock.recv(65535)
+        if len(data) >= 4 and struct.unpack('!H', data[2:4])[0] & 0x0200:
+            with socket.socket(family, socket.SOCK_STREAM) as sock:
+                sock.settimeout(5)
+                sock.connect((server, 53))
+                sock.sendall(struct.pack('!H', len(packet)) + packet)
+                def exact(size):
+                    result = b''
+                    while len(result) < size:
+                        chunk = sock.recv(size - len(result))
+                        if not chunk:
+                            raise SetupError('Truncated DNS TCP reply')
+                        result += chunk
+                    return result
+                data = exact(struct.unpack('!H', exact(2))[0])
+        return self.parse(data, ident, domain, kind)
+
+    def check(self, domain):
+        answers = []
+        for server in self.servers:
+            try:
+                a = self.query(server, domain, 1)
+                aaaa = self.query(server, domain, 28)
+            except (OSError, SetupError, UnicodeError):
+                continue
+            # A successful but wrong response must not be hidden by another resolver.
+            if a != {IP} or aaaa:
+                raise SetupError('DNS requires exactly A=147.45.165.151 and NO AAAA (IPv4-only setup)')
+            answers.append(server)
+        if not answers:
+            raise SetupError('A/AAAA DNS verification failed; no configuration or packages changed')
+
+
+class System:
+    def run(self, *args, check=True):
+        lock_fd = getattr(self, 'lock_fd', None)
+        if args[0] == 'apt-get' and lock_fd is not None:
+            args = (args[0], '-o', f'APT::Keep-Fds::={lock_fd}', *args[1:])
+        with subprocess.Popen(args, text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                              start_new_session=True,
+                              pass_fds=(lock_fd,) if lock_fd is not None else (),
+                              env={'PATH': '/usr/sbin:/usr/bin:/sbin:/bin', 'LANG': 'C.UTF-8',
+                                   'DEBIAN_FRONTEND': 'noninteractive', 'NEEDRESTART_MODE': 'l'}) as child:
+            try:
+                out, err = child.communicate()
+            except BaseException:
+                try:
+                    os.killpg(child.pid, signal.SIGTERM)
+                    child.wait(timeout=10)
+                except subprocess.TimeoutExpired:
+                    os.killpg(child.pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+                child.wait()
+                raise
+            result = subprocess.CompletedProcess(args, child.returncode, out, err)
+        if check and result.returncode:
+            # Commands never receive the API key as argument or environment.
+            raise SetupError(f'Command failed ({result.returncode}): {args[0]} {args[1] if len(args)>1 else ""}\n{result.stderr[-1800:]}')
+        return result
+
+    def state(self, unit):
+        result = self.run('systemctl', 'show', unit, '-p', 'LoadState', '-p', 'ActiveState', '-p', 'UnitFileState', '-p', 'FragmentPath', '-p', 'DropInPaths', '-p', 'User', '-p', 'Group', check=False)
+        return dict(line.split('=', 1) for line in result.stdout.splitlines() if '=' in line)
+
+    def identity(self, root):
+        if os.geteuid() != 0 or root != Path('/'):
+            raise SetupError('Run this installer as root on the designated server')
+        interfaces = json.loads(self.run('ip', '-j', '-4', 'addr', 'show', 'scope', 'global').stdout)
+        if IP not in {a['local'] for i in interfaces for a in i.get('addr_info', [])}:
+            raise SetupError('Wrong server: expected 147.45.165.151')
+        user = pwd.getpwnam('codex')
+        app = root / APP.lstrip('/')
+        if user.pw_uid == 0 or grp.getgrgid(user.pw_gid).gr_name != 'codex' or app.is_symlink() or not app.is_dir() or app.stat().st_uid != user.pw_uid or app.stat().st_mode & 0o022:
+            raise SetupError('Expected a real application directory owned by non-root codex')
+        groups = set(self.run('id', '-nG', 'codex').stdout.split())
+        if groups & {'root', 'sudo', 'wheel', 'docker', 'lxd', 'disk', 'shadow', 'adm', 'systemd-journal'}:
+            raise SetupError('codex already belongs to a privileged group; administrator review required')
+        self.run('runuser', '-u', 'codex', '--', 'test', '-w', APP)
+
+    def ports(self):
+        result = self.run('ss', '-H', '-lnt').stdout
+        return {int(line.split()[3].rsplit(':', 1)[1]) for line in result.splitlines() if line.split()}
+
+
+class Installer:
+    def __init__(self, domain, system=None, dns=None, root=Path('/'), prompt=None):
+        if not domain_ok(domain):
+            raise SetupError('Invalid domain')
+        self.domain, self.sys, self.root = domain, system or System(), Path(root)
+        self.dns = dns
+        self.prompt = prompt or self.ask
+        self.state_dir = self.path(STATE)
+        self.pending = self.state_dir / 'pending.json'
+        self.preparing = self.state_dir / 'preparing.json'
+        self.manifest = self.state_dir / 'complete.json'
+        self.package_masks = self.state_dir / 'package-masks.json'
+        self.tx = None
+
+    def path(self, value):
+        return self.root / value.lstrip('/')
+
+    def safe_parents(self, path):
+        path = Path(path)
+        for parent in (path.parent, *path.parents):
+            if parent == self.root.parent:
+                break
+            if parent.exists() and (parent.is_symlink() or parent.stat().st_uid != os.geteuid() or parent.stat().st_mode & 0o022):
+                raise SetupError(f'Unsafe writable/non-root directory: {parent}')
+            if parent == self.root:
+                break
+
+    def secure_dir(self, path):
+        self.safe_parents(path / 'probe')
+        path.mkdir(parents=True, exist_ok=True, mode=0o700)
+        if path.is_symlink() or path.stat().st_uid != os.geteuid() or path.stat().st_mode & 0o077:
+            raise SetupError(f'Expected private root directory: {path}')
+
+    def atomic(self, path, content, mode=0o600):
+        self.safe_parents(path)
+        if path.is_symlink():
+            raise SetupError(f'Refusing symlink: {path}')
+        path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+        fd, temp = tempfile.mkstemp(prefix='.room-configurator-', dir=path.parent)
+        try:
+            with os.fdopen(fd, 'wb') as stream:
+                stream.write(content.encode() if isinstance(content, str) else content)
+                stream.flush()
+                os.fsync(stream.fileno())
+                os.fchmod(stream.fileno(), mode)
+            os.replace(temp, path)
+            dfd = os.open(path.parent, os.O_RDONLY)
+            try:
+                os.fsync(dfd)
+            finally:
+                os.close(dfd)
+        finally:
+            if os.path.exists(temp):
+                os.unlink(temp)
+
+    @contextlib.contextmanager
+    def locked(self):
+        directory = self.path('/run/room-configurator-setup')
+        self.secure_dir(directory)
+        path = directory / 'setup.lock'
+        self.safe_parents(path)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        fd = os.open(path, os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
+        try:
+            info = os.fstat(fd)
+            if info.st_uid != os.geteuid() or not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or info.st_mode & 0o077:
+                raise SetupError('Unsafe setup lock')
+            try:
+                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                raise SetupError('Another setup is running; no changes made') from None
+            self.sys.lock_fd = fd
+            yield
+        finally:
+            self.sys.lock_fd = None
+            os.close(fd)
+
+    def load(self, path):
+        self.safe_parents(path)
+        info = path.lstat()
+        if not stat.S_ISREG(info.st_mode) or info.st_uid != os.geteuid() or info.st_mode & 0o077:
+            raise SetupError(f'Unsafe setup state: {path}')
+        return json.loads(path.read_text())
+
+    def preflight(self):
+        self.sys.identity(self.root)
+        for name in (BASE, STATE, SUDOERS, *(UNIT_DIR + u for u in UNITS)):
+            self.safe_parents(self.path(name))
+            if self.path(name).is_symlink():
+                raise SetupError(f'Unexpected symlink: {name}')
+        if self.pending.exists():
+            if self.sys.state(APP_UNIT).get('ActiveState') == 'active':
+                raise SetupError('Incomplete setup with active application: administrator recovery required')
+            pending = self.load(self.pending)
+            if pending.get('committed'):
+                self.verify_complete(self.load(self.manifest))
+                self.pending.unlink()
+                shutil.rmtree(self.state_dir / 'backup')
+            else:
+                self.restore(pending)
+        elif self.preparing.exists():
+            self.discard_unapplied_backup()
+        if self.dns is None:
+            self.dns = DNS(str(self.path('/etc/resolv.conf')))
+        self.dns.check(self.domain)
+        self.verify_package_masks()
+        if self.manifest.exists():
+            self.verify_complete(self.load(self.manifest))
+            return False
+        if self.sys.run('sudo', '-n', '-l', '-U', 'codex', check=False).returncode == 0:
+            raise SetupError('codex already has sudo rules; refuse to add permissions without administrator review')
+        if self.sys.state(APP_UNIT).get('ActiveState') == 'active' or os.path.lexists(self.path(APP + '/current')):
+            raise SetupError('An unrecognised application deployment already exists')
+        for name in (*MANAGED, *AUX):
+            if os.path.lexists(self.path(name)):
+                raise SetupError(f'Unmanaged configuration exists: {name}; will not overwrite')
+        for unit in UNITS:
+            if self.sys.state(unit).get('LoadState') not in ('not-found', None):
+                raise SetupError(f'Conflicting service: {unit}')
+        nginx = self.sys.state('nginx.service')
+        if nginx.get('ActiveState') == 'active' or nginx.get('UnitFileState', '').startswith(('enabled', 'linked', 'alias')):
+            raise SetupError('Existing global Nginx service is active/enabled; refusing to affect it')
+        if self.sys.ports() & {80, 443, 4173}:
+            raise SetupError('Port 80, 443 or 4173 is in use by another service')
+        node = self.sys.run('dpkg-query', '-W', '-f=${db:Status-Status}', 'nodejs', check=False)
+        if node.returncode == 0 and node.stdout.strip() == 'installed':
+            if int(self.sys.run('/usr/bin/node', '-p', 'process.versions.node.split(".")[0]').stdout.strip()) < 22:
+                raise SetupError('Existing Node.js is older than 22; refusing automatic runtime upgrade')
+        policy = self.path(POLICY)
+        if os.path.lexists(policy):
+            self.safe_parents(policy.resolve())
+            info = policy.stat()
+            if not stat.S_ISREG(info.st_mode) or info.st_uid != os.geteuid() or info.st_mode & 0o022 or not info.st_mode & 0o111:
+                raise SetupError('Existing policy-rc.d is not a safe root-owned file')
+        if any(os.path.lexists(self.path(p)) for p in (f'/etc/letsencrypt/live/{self.domain}', f'/etc/letsencrypt/renewal/{self.domain}.conf', '/etc/room-configurator.env')):
+            raise SetupError('Conflicting certificate or legacy secret file; manual review required')
+        nginx_dir = self.path('/etc/nginx')
+        if nginx_dir.exists():
+            if nginx_dir.is_symlink():
+                raise SetupError('Unexpected Nginx directory symlink')
+            for path in nginx_dir.rglob('*'):
+                if path.is_file() and self.domain in path.read_text(errors='replace'):
+                    raise SetupError(f'Domain is already mentioned in existing Nginx configuration: {path}')
+        return True
+
+    def check_units(self):
+        for unit in UNITS:
+            state = self.sys.state(unit)
+            if state.get('DropInPaths'):
+                raise SetupError(f'Unexpected systemd overrides for {unit}')
+            if state.get('FragmentPath') != UNIT_DIR + unit:
+                raise SetupError(f'Unexpected unit source for {unit}')
+        state = self.sys.state(APP_UNIT)
+        if state.get('User') != 'codex' or state.get('Group') != 'codex':
+            raise SetupError('Effective application identity is not codex:codex')
+
+    def verify_package_masks(self):
+        if not self.package_masks.exists():
+            return
+        masks = self.load(self.package_masks)
+        if not isinstance(masks, list) or len(masks) != len(set(masks)) or not set(masks) <= set(GLOBAL_UNITS):
+            raise SetupError('Invalid package mask record')
+        for unit in masks:
+            path = self.path(UNIT_DIR + unit)
+            self.safe_parents(path)
+            if not path.is_symlink() or os.readlink(path) != '/dev/null' or path.lstat().st_uid != os.geteuid():
+                raise SetupError('Package startup mask was changed; administrator review required')
+
+    def mask_new_package_services(self, missing):
+        masks = self.load(self.package_masks) if self.package_masks.exists() else []
+        for unit, package in (('nginx.service', 'nginx'), ('certbot.timer', 'certbot')):
+            if package not in missing or self.tx['services'][unit].get('LoadState') != 'not-found':
+                continue
+            path = self.path(UNIT_DIR + unit)
+            self.safe_parents(path)
+            if os.path.lexists(path):
+                raise SetupError('Unexpected package service path; refusing to mask an existing unit')
+            path.parent.mkdir(parents=True, exist_ok=True, mode=0o755)
+            path.symlink_to('/dev/null')
+            sync_directory(path.parent)
+            masks.append(unit)
+            self.atomic(self.package_masks, json.dumps(masks))
+        # New, unused package services stay masked, including across power loss.
+        # This is a retained package-install side effect, not an old service change.
+        self.sys.run('systemctl', 'daemon-reload')
+
+    def verify_complete(self, state):
+        if state.get('schema') != SCHEMA or state.get('domain') != self.domain or state.get('ip') != IP:
+            raise SetupError('Different setup version/domain: refuse automatic reconfiguration')
+        self.secure_dir(self.path(BASE))
+        for name, expected in state['files'].items():
+            if name not in self.file_names():
+                raise SetupError('Unexpected managed file in manifest')
+            path = self.path(name)
+            self.safe_parents(path)
+            if path.is_symlink() or not path.is_file() or digest(path) != expected['sha256'] or stat.S_IMODE(path.stat().st_mode) != expected['mode'] or path.stat().st_uid != os.geteuid():
+                raise SetupError(f'Managed configuration was changed: {name}; preserving it unchanged')
+        if set(state['files']) != set(self.file_names()):
+            raise SetupError('Incomplete manifest')
+        self.check_cert()
+        self.verify_package_masks()
+        self.check_units()
+        if int(self.sys.run('/usr/bin/node', '-p', 'process.versions.node.split(".")[0]').stdout.strip()) < 22:
+            raise SetupError('Node.js 22+ required')
+        self.sys.run('nginx', '-t', '-c', BASE + '/nginx.conf')
+        self.sys.run('visudo', '-cf', '/etc/sudoers')
+        for unit in (APP_UNIT, WEB_UNIT, TIMER):
+            if not self.sys.state(unit).get('UnitFileState', '').startswith('enabled'):
+                raise SetupError(f'Autostart state changed: {unit}; preserving current state')
+        if self.sys.state(WEB_UNIT).get('ActiveState') != 'active' or self.sys.state(TIMER).get('ActiveState') != 'active':
+            raise SetupError('Web/renewal service state changed; no automatic restart during repeat setup')
+        print('Already configured and verified: NO-OP. No packages, files, credentials or services changed.')
+
+    def begin(self):
+        self.secure_dir(self.state_dir)
+        backup = self.state_dir / 'backup'
+        if backup.exists():
+            raise SetupError('Unrecognised backup directory; preserve it for administrator review')
+        self.atomic(self.preparing, json.dumps({'schema': SCHEMA, 'domain': self.domain, 'phase': 'snapshots-only'}))
+        backup.mkdir(mode=0o700)
+        records = {}
+        for index, name in enumerate(SNAPSHOTS):
+            path = self.path(name)
+            saved = backup / str(index)
+            if path.is_symlink():
+                if name != POLICY:
+                    raise SetupError('Unexpected managed symlink')
+                records[name] = {'kind': 'link', 'target': os.readlink(path), 'uid': path.lstat().st_uid, 'gid': path.lstat().st_gid}
+            elif path.is_dir():
+                shutil.copytree(path, saved, symlinks=True)
+                records[name] = {'kind': 'dir', 'backup': str(index)}
+            elif path.exists():
+                shutil.copy2(path, saved)
+                records[name] = {'kind': 'file', 'backup': str(index), 'mode': stat.S_IMODE(path.stat().st_mode), 'uid': path.stat().st_uid, 'gid': path.stat().st_gid}
+            else:
+                records[name] = {'kind': 'absent'}
+        self.tx = {'schema': SCHEMA, 'domain': self.domain, 'paths': records,
+                   'services': {u: self.sys.state(u) for u in (*UNITS, *GLOBAL_UNITS)}}
+        # The recovery journal must never become durable before its backups.
+        for path in backup.rglob('*'):
+            if path.is_file() and not path.is_symlink():
+                with path.open('rb') as saved:
+                    os.fsync(saved.fileno())
+        for path in reversed([backup, *(p for p in backup.rglob('*') if p.is_dir() and not p.is_symlink())]):
+            sync_directory(path)
+        sync_directory(self.state_dir)
+        self.atomic(self.pending, json.dumps(self.tx, sort_keys=True))
+        self.preparing.unlink()
+
+    def discard_unapplied_backup(self):
+        state = self.load(self.preparing)
+        if state.get('schema') != SCHEMA or state.get('phase') != 'snapshots-only':
+            raise SetupError('Unknown incomplete snapshot state; manual review required')
+        backup = self.state_dir / 'backup'
+        if backup.exists():
+            if backup.is_symlink():
+                raise SetupError('Unexpected backup symlink')
+            shutil.rmtree(backup)
+        self.preparing.unlink()
+
+    def restore(self, state):
+        if state.get('schema') != SCHEMA or set(state.get('paths', {})) != set(SNAPSHOTS) or set(state.get('services', {})) != set((*UNITS, *GLOBAL_UNITS)):
+            raise SetupError('Invalid recovery journal; manual recovery required')
+        errors = []
+        for unit in (TIMER, WEB_UNIT):
+            if state['services'][unit].get('ActiveState') != 'active':
+                self.sys.run('systemctl', 'stop', unit, check=False)
+                if self.sys.state(unit).get('ActiveState') == 'active':
+                    raise SetupError(f'Cannot stop {unit} for recovery; journal retained')
+        for name, record in state['paths'].items():
+            try:
+                path = self.path(name)
+                if path.is_dir() and not path.is_symlink():
+                    shutil.rmtree(path)
+                elif os.path.lexists(path):
+                    path.unlink()
+                if record['kind'] == 'file':
+                    self.atomic(path, (self.state_dir / 'backup' / record['backup']).read_bytes(), record['mode'])
+                    shutil.copystat(self.state_dir / 'backup' / record['backup'], path)
+                    os.chown(path, record['uid'], record['gid'])
+                elif record['kind'] == 'link':
+                    path.symlink_to(record['target'])
+                    os.chown(path, record['uid'], record['gid'], follow_symlinks=False)
+                elif record['kind'] == 'dir':
+                    shutil.copytree(self.state_dir / 'backup' / record['backup'], path, symlinks=True)
+            except Exception as exc:
+                errors.append(f'{name}: {exc}')
+        result = self.sys.run('systemctl', 'daemon-reload', check=False)
+        if result.returncode:
+            errors.append('Cannot reload restored systemd definitions')
+        for unit, previous in state['services'].items():
+            # Never start/stop the app: setup does not run it, even during rollback.
+            enabled = previous.get('UnitFileState', '').startswith('enabled')
+            current = self.sys.state(unit)
+            if current.get('UnitFileState', '').startswith('enabled') != enabled:
+                action = 'enable' if enabled else 'disable'
+                args = ('--runtime',) if previous.get('UnitFileState') == 'enabled-runtime' else ()
+                self.sys.run('systemctl', action, *args, unit, check=False)
+            if unit != APP_UNIT and (current.get('ActiveState') == 'active') != (previous.get('ActiveState') == 'active'):
+                action = 'start' if previous.get('ActiveState') == 'active' else 'stop'
+                self.sys.run('systemctl', action, unit, check=False)
+            current = self.sys.state(unit)
+            if current.get('UnitFileState', '').startswith('enabled') != enabled or (current.get('ActiveState') == 'active') != (previous.get('ActiveState') == 'active'):
+                errors.append(f'Cannot restore service state: {unit}')
+        if errors:
+            raise SetupError('Recovery incomplete; journal and private backups retained: ' + '; '.join(errors))
+        self.pending.unlink(missing_ok=True)
+        self.preparing.unlink(missing_ok=True)
+        shutil.rmtree(self.state_dir / 'backup')
+        for name in ('policy.original', 'sudoers.candidate'):
+            self.state_dir.joinpath(name).unlink(missing_ok=True)
+        self.tx = None
+        print('Previous managed configuration and service states restored. Installed packages/ACME account may remain.')
+
+    @staticmethod
+    def ask(existing=False):
+        with open('/dev/tty', 'r+') as tty:
+            tty.write("Email for Let's Encrypt (execution accepts its subscriber agreement): "); tty.flush()
+            email = tty.readline().strip()
+            key = getpass.getpass('API key (hidden, not exported): ', stream=tty)
+            tty.write(f'Image model [{MODEL}]: '); tty.flush()
+            model = tty.readline().strip() or MODEL
+        return email, key, model
+
+    def install_packages(self):
+        missing = []
+        for package in ('nodejs', 'nginx', 'certbot', 'ca-certificates'):
+            result = self.sys.run('dpkg-query', '-W', '-f=${db:Status-Status}', package, check=False)
+            if result.returncode or result.stdout.strip() != 'installed':
+                missing.append(package)
+        if not missing:
+            return
+        # During package installation deny only nginx/certbot startup. Delegate all
+        # other actions to the original root policy; always restore it afterwards.
+        saved = self.state_dir / 'policy.original'
+        policy = self.path(POLICY)
+        had_policy = os.path.lexists(policy)
+        if had_policy:
+            shutil.copy2(policy, saved, follow_symlinks=True)
+            with saved.open('rb') as stream:
+                os.fsync(stream.fileno())
+            sync_directory(saved.parent)
+        delegate = f'exec {STATE}/policy.original "$@"' if had_policy else 'exit 0'
+        policy_text = '#!/bin/sh\nfor arg do\ncase "$arg" in nginx|nginx.service|certbot|certbot.service|certbot.timer) exit 101;; esac\ndone\n' + delegate + '\n'
+        if policy.is_symlink():
+            policy.unlink()
+        self.atomic(policy, policy_text, 0o755)
+        try:
+            self.sys.run('apt-get', 'update')
+            flags = ('--no-upgrade', '--no-remove', '--no-install-recommends')
+            plan = self.sys.run('apt-get', '--simulate', 'install', *flags, *missing).stdout
+            if re.search(r'^(?:Remv|Purg)\s|^Inst\s+\S+\s+\[', plan, re.MULTILINE):
+                raise SetupError('Package plan upgrades/removes existing software; administrator review required')
+            self.mask_new_package_services(missing)
+            self.sys.run('apt-get', 'install', '-y', *flags, *missing)
+        finally:
+            original = self.tx['paths'][POLICY]
+            if policy.exists():
+                policy.unlink()
+            if original['kind'] == 'link':
+                policy.symlink_to(original['target'])
+                os.chown(policy, original['uid'], original['gid'], follow_symlinks=False)
+            elif original['kind'] == 'file':
+                self.atomic(policy, (self.state_dir / 'backup' / original['backup']).read_bytes(), original['mode'])
+                shutil.copystat(self.state_dir / 'backup' / original['backup'], policy)
+                os.chown(policy, original['uid'], original['gid'])
+            if saved.exists():
+                saved.unlink()
+            # Persistent masks protect only newly introduced, unused package units.
+            # Never disable, stop or reconfigure a pre-existing shared service.
+
+    @staticmethod
+    def file_names():
+        return (BASE + '/app.env', BASE + '/openai-key', BASE + '/nginx.conf', BASE + '/renew-hook', BASE + '/certbot.ini',
+                SUDOERS, *(UNIT_DIR + u for u in UNITS))
+
+    def configs(self, model):
+        app = f'''{MARK}
+[Unit]
+Description=Escapade furniture configurator
+Wants=network-online.target
+After=network-online.target
+ConditionPathExists={APP}/current/server.mjs
+StartLimitIntervalSec=60
+StartLimitBurst=5
+[Service]
+Type=exec
+User=codex
+Group=codex
+WorkingDirectory={APP}/current
+EnvironmentFile={BASE}/app.env
+UnsetEnvironment=OPENAI_API_KEY ROOM_DESIGN_ENV_FILE NODE_OPTIONS NODE_PATH
+LoadCredential=openai-key:{BASE}/openai-key
+ExecStart=/usr/bin/node {APP}/current/server.mjs
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=30
+UMask=0077
+LimitCORE=0
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+CapabilityBoundingSet=
+AmbientCapabilities=
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=room-configurator
+[Install]
+WantedBy=multi-user.target
+'''
+        web = f'''{MARK}
+[Unit]
+Description=Dedicated Escapade HTTPS proxy
+After=network-online.target
+Wants=network-online.target
+[Service]
+Type=exec
+RuntimeDirectory=room-configurator-nginx
+RuntimeDirectoryMode=0755
+ExecStartPre=/usr/sbin/nginx -t -q -c {BASE}/nginx.conf
+ExecStart=/usr/sbin/nginx -c {BASE}/nginx.conf -g "daemon off;"
+ExecReload=/usr/sbin/nginx -t -q -c {BASE}/nginx.conf
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=on-failure
+RestartSec=5
+PrivateTmp=true
+ProtectHome=true
+[Install]
+WantedBy=multi-user.target
+'''
+        flags = f'--config {BASE}/certbot.ini --config-dir {BASE}/acme --work-dir /var/lib/room-configurator-acme --logs-dir {LOG}/acme --no-directory-hooks'
+        renew = f'''{MARK}
+[Unit]
+Description=Renew only the Escapade certificate
+After=network-online.target
+Wants=network-online.target
+[Service]
+Type=oneshot
+UMask=0077
+ExecStart=/usr/bin/certbot renew {flags} --cert-name {self.domain} --quiet --deploy-hook {BASE}/renew-hook
+'''
+        timer = f'''{MARK}
+[Unit]
+Description=Renew Escapade HTTPS automatically
+[Timer]
+OnCalendar=*-*-* 02,14:00:00
+RandomizedDelaySec=3600
+Persistent=true
+Unit={RENEW_UNIT}
+[Install]
+WantedBy=timers.target
+'''
+        policy = f'''{MARK}
+Cmnd_Alias ROOM_CONFIGURATOR_CONTROL = /usr/bin/systemctl start room-configurator.service, \\
+    /usr/bin/systemctl stop room-configurator.service, \\
+    /usr/bin/systemctl restart room-configurator.service, \\
+    /usr/bin/systemctl is-active room-configurator.service, \\
+    /usr/bin/systemctl --no-pager --full status room-configurator.service, \\
+    /usr/bin/journalctl --no-pager --unit=room-configurator.service --lines=200 --output=short-iso
+codex ALL=(root) NOPASSWD: NOSETENV: ROOM_CONFIGURATOR_CONTROL
+'''
+        hook = f'''#!/bin/sh
+{MARK}
+set -eu
+if [ "${{RENEWED_LINEAGE:-}}" = '{BASE}/acme/live/{self.domain}' ]; then
+    /usr/sbin/nginx -t -q -c {BASE}/nginx.conf
+    /usr/bin/systemctl reload {WEB_UNIT}
+fi
+'''
+        return {UNIT_DIR + APP_UNIT: (app, 0o644), UNIT_DIR + WEB_UNIT: (web, 0o644),
+                UNIT_DIR + RENEW_UNIT: (renew, 0o644), UNIT_DIR + TIMER: (timer, 0o644),
+                SUDOERS: (policy, 0o440), BASE + '/renew-hook': (hook, 0o700),
+                BASE + '/certbot.ini': (MARK + '\n', 0o600),
+                BASE + '/app.env': (f'{MARK}\nNODE_ENV=production\nPORT=4173\nOPENAI_IMAGE_MODEL={model}\n', 0o600)}
+
+    def nginx(self, tls=False):
+        d = self.domain
+        action = f'return 308 https://{d}$request_uri;' if tls else 'return 503 "Configurator not deployed.\\n";'
+        http = f'''server {{
+    listen 80 default_server;
+    server_name {d};
+    if ($host != {d}) {{ return 444; }}
+    location ^~ /.well-known/acme-challenge/ {{
+        root /var/lib/room-configurator-http;
+        default_type text/plain;
+        try_files $uri =404;
+    }}
+    location / {{ {action} }}
+}}
+'''
+        https = f'''server {{
+    listen 443 ssl;
+    server_name {d};
+    if ($host != {d}) {{ return 444; }}
+    ssl_certificate {BASE}/acme/live/{d}/fullchain.pem;
+    ssl_certificate_key {BASE}/acme/live/{d}/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    add_header X-Content-Type-Options nosniff always;
+    add_header Referrer-Policy strict-origin-when-cross-origin always;
+    location ~ /\\. {{ deny all; }}
+    location / {{
+        proxy_pass http://127.0.0.1:4173;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_connect_timeout 5s;
+        proxy_read_timeout 900s;
+        proxy_send_timeout 900s;
+        proxy_intercept_errors off;
+        error_page 502 504 =503 @not_deployed;
+    }}
+    location @not_deployed {{ default_type text/plain; return 503 "Configurator not running.\\n"; }}
+}}
+''' if tls else ''
+        return f'''{MARK}
+user www-data;
+worker_processes auto;
+pid /run/room-configurator-nginx/nginx.pid;
+error_log {LOG}/nginx-error.log;
+events {{ worker_connections 1024; }}
+http {{
+    default_type application/octet-stream;
+    access_log {LOG}/nginx-access.log;
+    server_tokens off;
+    client_max_body_size 50m;
+    client_body_temp_path /var/lib/room-configurator-http/body;
+{http}{https}}}
+'''
+
+    def check_cert(self):
+        base = self.path(BASE + f'/acme/live/{self.domain}')
+        archive = self.path(BASE + '/acme').resolve()
+        for name in ('fullchain.pem', 'privkey.pem'):
+            target = (base / name).resolve(strict=True)
+            if not target.is_relative_to(archive) or target.stat().st_uid != os.geteuid():
+                raise SetupError('Certificate points outside private managed ACME store')
+            if name == 'privkey.pem' and target.stat().st_mode & 0o077:
+                raise SetupError('Unsafe certificate private-key permissions')
+        self.sys.run('openssl', 'x509', '-noout', '-checkend', '86400', '-in', BASE + f'/acme/live/{self.domain}/fullchain.pem')
+
+    def prepare(self):
+        self.sys.identity(self.root)
+        with self.locked():
+            if not self.preflight():
+                return
+            email, key, model = self.prompt()
+            if not re.fullmatch(r'[^\s@]+@[^\s@]+\.[^\s@]+', email) or email.startswith('-'):
+                raise SetupError('Invalid certificate email')
+            if not re.fullmatch(r'[A-Za-z0-9_-]+', key) or not re.fullmatch(r'[A-Za-z0-9._-]+', model):
+                raise SetupError('Invalid API key/model; no packages changed')
+            try:
+                self.begin()
+                self.install_packages()
+                version = self.sys.run('/usr/bin/node', '-p', 'process.versions.node.split(".")[0]').stdout.strip()
+                if int(version) < 22:
+                    raise SetupError('Node.js 22+ required; no automatic upgrade of an existing runtime')
+                self.secure_dir(self.path(BASE))
+                for name in (LOG, '/var/lib/room-configurator-acme'):
+                    self.secure_dir(self.path(name))
+                # ACME HTTP files are public tokens, never API/certificate secrets.
+                http_dir = self.path('/var/lib/room-configurator-http')
+                self.safe_parents(http_dir)
+                http_dir.mkdir(mode=0o755, exist_ok=True)
+                os.chmod(http_dir, 0o755)
+                runtime = self.path('/run/room-configurator-nginx')
+                self.safe_parents(runtime)
+                runtime.mkdir(mode=0o755, exist_ok=True)
+                self.atomic(self.path(BASE + '/openai-key'), key, 0o600)
+                del key
+                configs = self.configs(model)
+                for name, (content, mode) in configs.items():
+                    if name == SUDOERS:
+                        staged = self.state_dir / 'sudoers.candidate'
+                        self.atomic(staged, content, mode)
+                        self.sys.run('visudo', '-cf', str(staged))
+                        continue
+                    self.atomic(self.path(name), content, mode)
+                self.sys.run('visudo', '-cf', '/etc/sudoers')
+                self.sys.run('systemd-analyze', 'verify', *(UNIT_DIR + u for u in UNITS))
+                # Only first installation needs HTTP bootstrap. Completed runs are
+                # verified NO-OPs and never replace a functioning HTTPS config.
+                self.atomic(self.path(BASE + '/nginx.conf'), self.nginx(False))
+                self.sys.run('nginx', '-t', '-c', BASE + '/nginx.conf')
+                self.sys.run('systemctl', 'daemon-reload')
+                self.check_units()
+                self.sys.run('systemctl', 'start', WEB_UNIT)
+                self.sys.run('certbot', 'certonly', '--config', BASE + '/certbot.ini', '--config-dir', BASE + '/acme', '--work-dir', '/var/lib/room-configurator-acme',
+                             '--logs-dir', LOG + '/acme', '--no-directory-hooks', '--non-interactive',
+                             '--agree-tos', '--email', email, '--webroot', '-w', '/var/lib/room-configurator-http',
+                             '--cert-name', self.domain, '-d', self.domain)
+                self.check_cert()
+                # Write candidate, test BEFORE swapping the actual config.
+                candidate = self.path(BASE + '/nginx.candidate.conf')
+                self.atomic(candidate, self.nginx(True))
+                self.sys.run('nginx', '-t', '-c', BASE + '/nginx.candidate.conf')
+                os.replace(candidate, self.path(BASE + '/nginx.conf'))
+                self.sys.run('systemctl', 'reload', WEB_UNIT)
+                self.sys.run('certbot', 'renew', '--config', BASE + '/certbot.ini', '--config-dir', BASE + '/acme', '--work-dir', '/var/lib/room-configurator-acme',
+                             '--logs-dir', LOG + '/acme', '--no-directory-hooks', '--cert-name', self.domain, '--dry-run')
+                for unit in (APP_UNIT, WEB_UNIT, TIMER):
+                    self.sys.run('systemctl', 'enable', unit)
+                self.sys.run('systemctl', 'start', TIMER)
+                # The 503 maintenance response is expected; TLS/connect errors fail.
+                probe = self.sys.run('curl', '--silent', '--show-error', '--max-time', '15', '--resolve', f'{self.domain}:443:{IP}',
+                                     '--output', '/dev/null', '--write-out', '%{http_code}', f'https://{self.domain}/')
+                if probe.stdout.strip() != '503':
+                    raise SetupError('Expected HTTPS maintenance response 503 before deployment')
+                # Grant management rights only after effective User=codex and
+                # all service/configuration checks have succeeded.
+                self.atomic(self.path(SUDOERS), configs[SUDOERS][0], configs[SUDOERS][1])
+                self.sys.run('visudo', '-cf', '/etc/sudoers')
+                state = {'schema': SCHEMA, 'domain': self.domain, 'ip': IP, 'files': {name: {'sha256': digest(self.path(name)), 'mode': stat.S_IMODE(self.path(name).stat().st_mode)} for name in self.file_names()}}
+                self.atomic(self.manifest, json.dumps(state, sort_keys=True))
+                self.tx['committed'] = True
+                self.atomic(self.pending, json.dumps(self.tx, sort_keys=True))
+                self.tx = None
+                self.pending.unlink()
+                shutil.rmtree(self.state_dir / 'backup')
+                self.state_dir.joinpath('sudoers.candidate').unlink(missing_ok=True)
+                print('System prepared. Application NOT downloaded, deployed or started. Own HTTPS returns 503 until approved deployment.')
+            except BaseException:
+                if self.tx:
+                    self.restore(self.tx)
+                elif self.preparing.exists():
+                    self.discard_unapplied_backup()
+                raise
+
+
+def main():
+    if len(sys.argv) > 2:
+        raise SetupError('Usage: prepare-system-root.sh [domain]')
+    def interrupted(signum, frame):
+        raise SetupError(f'Interrupted by signal {signum}; restoring managed state')
+    signal.signal(signal.SIGTERM, interrupted)
+    signal.signal(signal.SIGINT, interrupted)
+    Installer(sys.argv[1] if len(sys.argv) > 1 else 'escapade.norrmobler.com').prepare()
+
+
+if __name__ == '__main__':
+    try:
+        main()
+    except (SetupError, OSError, ValueError) as error:
+        print(f'SETUP STOPPED: {error}', file=sys.stderr)
+        sys.exit(1)
