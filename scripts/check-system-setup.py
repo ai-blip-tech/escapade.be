@@ -10,6 +10,7 @@ import struct
 import subprocess
 import tempfile
 import unittest
+from unittest import mock
 
 PROJECT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location('setup', PROJECT / 'ops/system_setup.py')
@@ -37,12 +38,19 @@ class FakeSystem:
         self.policy_coverage = False
         self.sudo_query = (0, 'User codex is not allowed to run sudo on ams-1-vm-tqms.\n', '')
         self.sudo_self = (1, '', 'sudo: Sorry, user codex may not run sudo on ams-1-vm-tqms.\n')
+        self.extra_sudo = False
 
     def identity(self, root):
         assert root == self.root
 
+    def server_identity(self, root):
+        self.identity(root)
+
     def ports(self):
         return self.busy
+
+    def owns_web_ports(self):
+        return self.units.get(m.WEB_UNIT,{}).get('ActiveState')=='active'
 
     def state(self, unit):
         path = self.root / (m.UNIT_DIR + unit).lstrip('/')
@@ -77,9 +85,13 @@ class FakeSystem:
             out = 'installed' if args[-1] in self.packages else ''
             code = 0 if out else 1
         elif args[0] == 'sudo':
+            if (self.root/m.SUDOERS.lstrip('/')).exists():
+                return subprocess.CompletedProcess(args,0,'User codex may run the following commands on host:\n    (root) NOSETENV: NOPASSWD: '+', '.join(m.SUDO_COMMANDS)+(', /usr/bin/id' if self.extra_sudo else ''),'')
             code, out, err = self.sudo_query
             return subprocess.CompletedProcess(args, code, out, err)
         elif args[0] == 'runuser':
+            if (self.root/m.SUDOERS.lstrip('/')).exists():
+                return subprocess.CompletedProcess(args,0,'User codex may run the following commands on host:\n    (root) NOSETENV: NOPASSWD: '+', '.join(m.SUDO_COMMANDS),'')
             code, out, err = self.sudo_self
             return subprocess.CompletedProcess(args, code, out, err)
         elif args[0] == 'apt-get' and '--simulate' in args:
@@ -111,6 +123,9 @@ class FakeSystem:
             (base / 'privkey.pem').chmod(0o600)
         elif args[0] == 'curl':
             out = '503'
+        elif args[0]=='systemd-run':
+            unit=next(a.split('=',1)[1] for a in args if a.startswith('--unit='))
+            self.units[unit]={'LoadState':'loaded','ActiveState':'active','UnitFileState':'transient','FragmentPath':'/run/systemd/transient/'+unit}
         return subprocess.CompletedProcess(args, code, out, '')
 
 
@@ -305,7 +320,7 @@ class SetupTests(unittest.TestCase):
         self.inst.preflight()
         self.inst.begin()
         self.inst.atomic(self.inst.path(m.BASE + '/openai-key'), 'partial-test-key')
-        self.inst.atomic(self.inst.path(m.POLICY), '#!/bin/sh\nexit 101\n', 0o755)
+        self.inst.atomic(self.inst.path(m.POLICY), self.inst.policy_text(False), 0o755)
         self.inst.tx = None
         self.inst.prepare()
         self.assertTrue(self.inst.manifest.exists())
@@ -314,11 +329,11 @@ class SetupTests(unittest.TestCase):
     def test_recovery_runs_even_when_dns_is_lost(self):
         self.inst.preflight()
         self.inst.begin()
-        self.inst.atomic(self.inst.path(m.POLICY), '#!/bin/sh\nexit 101\n', 0o755)
+        self.inst.atomic(self.inst.path(m.POLICY), self.inst.policy_text(False), 0o755)
         self.inst.tx = None
         self.inst.dns = FakeDNS(failure=True)
         with self.assertRaises(m.SetupError): self.inst.prepare()
-        self.assertFalse(self.inst.pending.exists())
+        self.assertTrue(self.inst.pending.exists())
         self.assertFalse(self.inst.path(m.POLICY).exists())
 
     def test_sudo_exact_commands(self):
@@ -489,6 +504,158 @@ class SudoListingTests(unittest.TestCase):
     def test_abnormal_exit_rejected_even_with_denial(self):
         with self.assertRaises(m.SetupError):
             m.require_no_codex_sudo(self.result(2, 'User codex is not allowed to run sudo on host.'))
+
+
+class DetachedJobTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp=tempfile.TemporaryDirectory(prefix='escapade-jobs-')
+        self.root=Path(self.tmp.name).resolve()
+        self.system=FakeSystem(self.root)
+        self.jobs=m.SetupJobs(system=self.system,root=self.root,dns=FakeDNS(),
+                              prompt=lambda existing:('admin@example.org','job-disposable-key','test-model'),
+                              source=(PROJECT/'ops/system_setup.py').read_text())
+
+    def tearDown(self): self.tmp.cleanup()
+
+    def test_detached_command_has_no_ssh_or_tty_dependency(self):
+        ident=self.jobs.launch()
+        command=self.jobs.command(ident)
+        self.assertIn('--property=StandardInput=null',command)
+        self.assertIn('--property=Type=exec',command)
+        for flag in ('--pty','--pipe','--wait','--scope','--user'): self.assertNotIn(flag,command)
+        self.assertIn('--property=StandardOutput=append:'+str(self.jobs.job(ident)/'install.log'),command)
+        self.assertNotIn('job-disposable-key',' '.join(command))
+        self.assertEqual(stat.S_IMODE((self.jobs.job(ident)/'inputs.json').stat().st_mode),0o600)
+        self.assertEqual(stat.S_IMODE(self.jobs.job(ident).stat().st_mode),0o700)
+        self.assertNotIn('job-disposable-key',self.jobs.public.read_text())
+        self.assertFalse(any(c[0]=='apt-get' for c in self.system.calls))
+
+    def test_frozen_source_survives_launcher_file_removal(self):
+        ident=self.jobs.launch()
+        self.jobs.source=None
+        self.assertEqual((self.jobs.job(ident)/'worker.py').read_text(),(PROJECT/'ops/system_setup.py').read_text())
+        self.jobs.worker(ident)
+        self.assertEqual(self.jobs.inst.load(self.jobs.job(ident)/'result.json')['state'],'succeeded')
+        self.assertFalse((self.jobs.job(ident)/'inputs.json').exists())
+        for name in ('before.json','before-worker.json','after.json','install.log'):
+            self.assertTrue((self.jobs.job(ident)/name).exists())
+
+    def test_duplicate_launch_returns_running_job_without_prompt(self):
+        first=self.jobs.launch()
+        self.jobs.prompt=lambda existing: self.fail('Must not prompt while job is running')
+        self.assertEqual(self.jobs.launch(),first)
+
+    def test_submission_failure_preserves_result_and_removes_secret(self):
+        self.system.fail=lambda c:c[0]=='systemd-run'
+        with self.assertRaises(m.SetupError): self.jobs.launch()
+        ident=json.loads(self.jobs.public.read_text())['job_id']
+        self.assertEqual(self.jobs.inst.load(self.jobs.job(ident)/'result.json')['state'],'not_started')
+        self.assertFalse((self.jobs.job(ident)/'inputs.json').exists())
+
+    def test_failure_is_durable_and_public_summary_has_no_raw_error(self):
+        ident=self.jobs.launch()
+        self.system.fail=lambda c:c[:2]==('certbot','certonly')
+        with self.assertRaises(m.SetupError): self.jobs.worker(ident)
+        data=self.jobs.inst.load(self.jobs.job(ident)/'result.json')
+        self.assertEqual(data['state'],'failed')
+        self.assertIn('finished_at',data)
+        self.assertNotIn('error',json.loads(self.jobs.public.read_text()))
+        self.assertFalse((self.jobs.job(ident)/'inputs.json').exists())
+
+    def test_exec_stop_post_records_abrupt_exit(self):
+        ident=self.jobs.launch()
+        with mock.patch.dict(os.environ,{'SERVICE_RESULT':'signal','EXIT_CODE':'killed','EXIT_STATUS':'9'}):
+            self.jobs.finalize(ident)
+        data=self.jobs.inst.load(self.jobs.job(ident)/'result.json')
+        self.assertEqual(data['state'],'interrupted')
+        self.assertEqual(data['exit_status'],'9')
+        self.assertFalse((self.jobs.job(ident)/'inputs.json').exists())
+
+    def test_finalizer_does_not_replace_success(self):
+        ident=self.jobs.launch();self.jobs.worker(ident)
+        self.jobs.finalize(ident)
+        self.assertEqual(self.jobs.inst.load(self.jobs.job(ident)/'result.json')['state'],'succeeded')
+
+    def test_reboot_status_is_interrupted_without_restarting_installation(self):
+        ident=self.jobs.launch()
+        self.jobs.record(ident,'running',created_at='2000-01-01T00:00:00Z')
+        self.system.units[f'escapade-system-setup-{ident}.service']['ActiveState']='inactive'
+        self.system.calls.clear()
+        self.assertEqual(self.jobs.status()['state'],'interrupted')
+        self.assertFalse(any(c[0] in ('apt-get','systemd-run') for c in self.system.calls))
+
+    def test_inventory_is_read_only_and_contains_no_key(self):
+        before=set(self.root.rglob('*'))
+        report=self.jobs.inst.inspect()
+        self.assertEqual(set(self.root.rglob('*')),before)
+        self.assertIn('packages',report)
+        self.assertIn('services',report)
+        self.assertFalse(any(c[:2]==('systemctl','start') for c in self.system.calls))
+
+    def test_inspection_before_setup_does_not_assume_clean_packages(self):
+        self.system.packages.add('nodejs')
+        report=self.jobs.inst.inspect()
+        self.assertEqual(report['packages']['nodejs'],'installed')
+        self.assertEqual(report['packages']['nginx'],'not installed')
+
+    def test_orphaned_pre_submission_secret_is_removed_on_next_launch(self):
+        self.jobs.inst.secure_dir(self.jobs.inst.state_dir)
+        self.jobs.inst.secure_dir(self.jobs.directory)
+        ident='a'*32
+        folder=self.jobs.job(ident);folder.mkdir(mode=0o700)
+        self.jobs.inst.atomic(folder/'inputs.json','{"key":"orphaned-disposable-key"}')
+        self.jobs.launch()
+        self.assertFalse((folder/'inputs.json').exists())
+        self.assertEqual(self.jobs.inst.load(folder/'result.json')['state'],'not_started')
+
+
+class PartialResumeTests(unittest.TestCase):
+    setUp=SetupTests.setUp
+    tearDown=SetupTests.tearDown
+    def make_tls_partial(self):
+        self.sys.fail=lambda c:c[:2]==('certbot','renew')
+        original=self.inst.restore
+        self.inst.restore=lambda state: (_ for _ in ()).throw(OSError('simulated power loss before rollback'))
+        with self.assertRaises(OSError): self.inst.prepare()
+        self.inst.restore=original
+        self.sys.fail=None
+        self.sys.busy={80,443}
+        self.inst=m.Installer(DOMAIN,system=self.sys,root=self.root,dns=FakeDNS(),prompt=lambda:('admin@example.org','unused-new-key','ignored-model'))
+
+    def test_resume_reuses_live_https_and_certificate(self):
+        self.make_tls_partial()
+        conf=self.inst.path(m.BASE+'/nginx.conf').read_bytes()
+        cert=self.inst.path(m.BASE+'/acme/live/'+DOMAIN+'/fullchain.pem').read_bytes()
+        self.sys.calls.clear()
+        self.inst.prepare()
+        self.assertEqual(self.inst.path(m.BASE+'/nginx.conf').read_bytes(),conf)
+        self.assertEqual(self.inst.path(m.BASE+'/acme/live/'+DOMAIN+'/fullchain.pem').read_bytes(),cert)
+        self.assertFalse(any(c[:2]==('certbot','certonly') for c in self.sys.calls))
+        self.assertFalse(any(c[:2] in (('systemctl','stop'),('systemctl','restart'),('systemctl','reload')) and c[-1]==m.WEB_UNIT for c in self.sys.calls))
+
+    def test_modified_partial_is_not_overwritten_or_rolled_back(self):
+        self.make_tls_partial()
+        path=self.inst.path(m.BASE+'/nginx.conf');path.write_text('manual administrator change')
+        with self.assertRaises(m.SetupError): self.inst.prepare()
+        self.assertEqual(path.read_text(),'manual administrator change')
+        self.assertTrue(self.inst.pending.exists())
+
+    def test_resume_rejects_extra_sudo_permissions(self):
+        self.make_tls_partial()
+        self.inst.atomic(self.inst.path(m.SUDOERS),self.inst.configs('test-model')[m.SUDOERS][0],0o440)
+        self.sys.extra_sudo=True
+        with self.assertRaises(m.SetupError): self.inst.prepare()
+        self.assertTrue(self.inst.pending.exists())
+
+    def test_valid_manifest_cleans_old_uncommitted_journal(self):
+        self.make_tls_partial()
+        old=self.inst.load(self.inst.pending)
+        self.inst.prepare()
+        self.inst.atomic(self.inst.pending,json.dumps(old))
+        self.inst.state_dir.joinpath('backup').mkdir(mode=0o700)
+        self.inst.prepare()
+        self.assertFalse(self.inst.pending.exists())
+        self.assertFalse(self.inst.state_dir.joinpath('backup').exists())
 
 
 class DNSTests(unittest.TestCase):

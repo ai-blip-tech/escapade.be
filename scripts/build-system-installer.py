@@ -10,6 +10,6 @@ set +x
 set -euo pipefail
 umask 077
 ulimit -c 0
-exec /usr/bin/env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin LANG=C.UTF-8 /usr/bin/python3 - "$@" <<'ESCAPADE_PYTHON'
+exec /usr/bin/env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin LANG=C.UTF-8 ESCAPADE_SETUP_SCRIPT="${BASH_SOURCE[0]}" /usr/bin/python3 - "$@" <<'ESCAPADE_PYTHON'
 '''
 (root / 'ops/prepare-system-root.sh').write_text(header + source + '\nESCAPADE_PYTHON\n')
