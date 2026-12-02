@@ -35,6 +35,8 @@ class FakeSystem:
         self.node_version = '22'
         self.package_plan = ''
         self.policy_coverage = False
+        self.sudo_query = (0, 'User codex is not allowed to run sudo on ams-1-vm-tqms.\n', '')
+        self.sudo_self = (1, '', 'sudo: Sorry, user codex may not run sudo on ams-1-vm-tqms.\n')
 
     def identity(self, root):
         assert root == self.root
@@ -75,7 +77,11 @@ class FakeSystem:
             out = 'installed' if args[-1] in self.packages else ''
             code = 0 if out else 1
         elif args[0] == 'sudo':
-            code = 1
+            code, out, err = self.sudo_query
+            return subprocess.CompletedProcess(args, code, out, err)
+        elif args[0] == 'runuser':
+            code, out, err = self.sudo_self
+            return subprocess.CompletedProcess(args, code, out, err)
         elif args[0] == 'apt-get' and '--simulate' in args:
             out = self.package_plan
         elif args[:2] == ('apt-get', 'install'):
@@ -410,6 +416,79 @@ class SetupTests(unittest.TestCase):
         with self.assertRaises(m.SetupError): self.inst.prepare()
         self.inst.verify_package_masks()
         self.assertEqual(self.sys.state('nginx.service')['UnitFileState'], 'masked')
+
+    def test_root_empty_listing_exit_zero_is_not_conflict(self):
+        self.inst.prepare()
+        self.assertTrue(self.inst.manifest.exists())
+
+    def test_real_existing_sudo_rule_blocks_before_install(self):
+        self.sys.sudo_query = (0, 'User codex may run the following commands on ams-1-vm-tqms:\n    (root) NOPASSWD: /usr/bin/id\n', '')
+        with self.assertRaisesRegex(m.SetupError, 'already has sudo rules'):
+            self.inst.prepare()
+        self.assert_no_apply()
+
+    def test_ambiguous_sudo_failure_blocks_before_install(self):
+        self.sys.sudo_query = (1, '', 'sudo: unable to initialize policy plugin')
+        with self.assertRaisesRegex(m.SetupError, 'Cannot safely determine'):
+            self.inst.prepare()
+        self.assert_no_apply()
+
+    def test_crosscheck_disagreement_blocks_before_install(self):
+        self.sys.sudo_self = (0, 'User codex may run the following commands on ams-1-vm-tqms:\n    (ALL) ALL\n', '')
+        with self.assertRaises(m.SetupError): self.inst.prepare()
+        self.assert_no_apply()
+
+    def test_sudoers_syntax_failure_blocks_before_queries(self):
+        self.sys.fail = lambda c: c[0] == 'visudo' and c[-1] == '/etc/sudoers'
+        with self.assertRaises(m.SetupError): self.inst.prepare()
+        self.assertFalse(any(c[0] == 'sudo' for c in self.sys.calls))
+        self.assert_no_apply()
+
+
+class SudoListingTests(unittest.TestCase):
+    def result(self, code, out='', err=''):
+        return subprocess.CompletedProcess(('sudo', '-n', '-l', '-U', 'codex'), code, out, err)
+
+    def test_sudo_rs_root_denial_returns_zero(self):
+        m.require_no_codex_sudo(self.result(0, 'User codex is not allowed to run sudo on ams-1-vm-tqms.\n'))
+
+    def test_classic_denial_nonzero(self):
+        m.require_no_codex_sudo(self.result(1, 'User codex is not allowed to run sudo on host.example.org.\n'))
+
+    def test_self_denial_on_stderr(self):
+        m.require_no_codex_sudo(self.result(1, err='sudo: Sorry, user codex may not run sudo on ams-1-vm-tqms.\n'))
+
+    def test_real_full_and_limited_rules_rejected(self):
+        for grant in ('(ALL : ALL) ALL', '(root) NOPASSWD: /usr/bin/id'):
+            with self.assertRaisesRegex(m.SetupError, 'already has sudo rules'):
+                m.require_no_codex_sudo(self.result(0, 'User codex may run the following commands on host:\n    ' + grant))
+
+    def test_empty_output_never_proves_no_permissions(self):
+        for code in (0, 1, 2, -15):
+            with self.assertRaises(m.SetupError): m.require_no_codex_sudo(self.result(code))
+
+    def test_denial_plus_diagnostic_is_rejected(self):
+        denial = 'User codex is not allowed to run sudo on host.\n'
+        for error in ('sudo: parse error in /etc/sudoers', 'sudo: unable to resolve host', 'sudo: error initializing policy plugin'):
+            with self.assertRaises(m.SetupError): m.require_no_codex_sudo(self.result(0, denial, error))
+
+    def test_password_required_is_not_a_clean_denial(self):
+        with self.assertRaises(m.SetupError): m.require_no_codex_sudo(self.result(1, err='sudo: a password is required'))
+
+    def test_other_user_denial_is_rejected(self):
+        with self.assertRaises(m.SetupError): m.require_no_codex_sudo(self.result(0, 'User someone is not allowed to run sudo on host.'))
+
+    def test_command_or_list_permission_denial_is_not_empty_policy(self):
+        with self.assertRaises(m.SetupError):
+            m.require_no_codex_sudo(self.result(1, err="sudo: Sorry, user codex is not allowed to execute 'list' as codex on host."))
+
+    def test_unrecognized_or_mixed_output_is_rejected(self):
+        for text in ('Unexpected response', 'User codex is not allowed to run sudo on host.\n(root) ALL', 'User codex is not allowed to run sudo on host.\nUser codex may run the following commands on host:\n(root) ALL'):
+            with self.assertRaises(m.SetupError): m.require_no_codex_sudo(self.result(0, text))
+
+    def test_abnormal_exit_rejected_even_with_denial(self):
+        with self.assertRaises(m.SetupError):
+            m.require_no_codex_sudo(self.result(2, 'User codex is not allowed to run sudo on host.'))
 
 
 class DNSTests(unittest.TestCase):

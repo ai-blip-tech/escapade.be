@@ -69,6 +69,32 @@ def domain_ok(value):
     return len(value) <= 253 and bool(re.fullmatch(r'(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}', value))
 
 
+def require_no_codex_sudo(result):
+    """A successful LIST request is not proof that the inspected user has rules.
+
+    sudo-rs 0.2.13 run_list() returns Ok(()) after printing an empty listing;
+    classic sudo also reports successful display of such a listing. Accept ONLY
+    an explicit whole-response denial for codex. Any grant, parse/auth failure,
+    unexpected output or mixed diagnostics stays fail-closed.
+    """
+    out, err = result.stdout.strip(), result.stderr.strip()
+    host = r'[A-Za-z0-9][A-Za-z0-9_.-]*'
+    denials = (
+        rf'User codex is not allowed to run sudo on {host}\.',
+        rf'sudo: Sorry, user codex may not run sudo on {host}\.',
+        rf'sudo: user codex is not allowed to run sudo on {host}\.',
+        r'sudo: codex is not in the sudoers file\.',
+    )
+    # Never discard stderr: a denial combined with a parser/plugin/hostname
+    # error cannot prove the policy was evaluated completely.
+    response = out or err
+    if result.returncode in (0, 1) and not (out and err) and any(re.fullmatch(pattern, response) for pattern in denials):
+        return
+    if re.search(rf'^User codex may run the following commands on {host}:\s*$', out, re.MULTILINE):
+        raise SetupError('codex already has sudo rules; refuse to add permissions without administrator review')
+    raise SetupError('Cannot safely determine codex sudo permissions; inspect sudoers/query diagnostics as root. No permissions were changed.')
+
+
 class DNS:
     """Real A/AAAA DNS queries (not NSS/getent, which can hide AAAA records)."""
     def __init__(self, resolv='/etc/resolv.conf'):
@@ -341,8 +367,11 @@ class Installer:
         if self.manifest.exists():
             self.verify_complete(self.load(self.manifest))
             return False
-        if self.sys.run('sudo', '-n', '-l', '-U', 'codex', check=False).returncode == 0:
-            raise SetupError('codex already has sudo rules; refuse to add permissions without administrator review')
+        self.sys.run('visudo', '-cf', '/etc/sudoers')
+        require_no_codex_sudo(self.sys.run('sudo', '-n', '-l', '-U', 'codex', check=False))
+        # Cross-check as codex itself, without -U: sudo-rs may forbid -U even
+        # for a user's own listing. List mode never executes an admin command.
+        require_no_codex_sudo(self.sys.run('runuser', '-u', 'codex', '--', 'sudo', '-n', '-l', check=False))
         if self.sys.state(APP_UNIT).get('ActiveState') == 'active' or os.path.lexists(self.path(APP + '/current')):
             raise SetupError('An unrecognised application deployment already exists')
         for name in (*MANAGED, *AUX):
