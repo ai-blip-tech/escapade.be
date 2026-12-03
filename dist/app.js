@@ -730,6 +730,27 @@ function outputSizeForImage(image) {
   return "1024x1024";
 }
 
+function defaultRoomOrderTarget(items, family) {
+  // This is only the editable order selection; the marker determines what the
+  // image model replaces. Prefer the selected product family, then the last item.
+  const matching = items.findLastIndex(item => item.family === family);
+  return String(matching >= 0 ? matching : items.length - 1);
+}
+
+function roomOrderAfterEdit(items, configuredItem, action, target) {
+  const result = structuredClone(items);
+  if (action === 'replace' && result.length) {
+    const resolved = target === 'existing' || /^\d+$/.test(String(target)) && Number(target) < result.length
+      ? target : defaultRoomOrderTarget(result, configuredItem.family);
+    if (resolved !== 'existing') {
+      result[Number(resolved)] = structuredClone(configuredItem);
+      return result;
+    }
+  }
+  result.push(structuredClone(configuredItem));
+  return result;
+}
+
 function setupRoomTool() {
   const canvas = $("#roomCanvas");
   const sofa = $("#placedSofa");
@@ -881,6 +902,7 @@ function setupRoomTool() {
     generateButton.disabled = true;
     startHint.hidden = !isDemoRoom;
     $('#roomOrderTargetRow').hidden = true;
+    $('#roomOrderTarget').value = '';
     $$('[data-point-action]').forEach(button => button.classList.remove("active"));
     $("#roomResultLabel").classList.remove("show");
     $("#roomPointStatus").textContent = workspace.hidden
@@ -894,11 +916,14 @@ function setupRoomTool() {
     $$('[data-point-action]').forEach(button => button.classList.toggle("active", button.dataset.pointAction === action));
     const replacing = action === "replace";
     const targetSelect = $('#roomOrderTarget');
+    const previousTarget = targetSelect.value;
     $('#roomOrderTargetRow').hidden = !replacing || roomItems.length < 2;
     targetSelect.replaceChildren();
-    for (const [value,label] of [['','Choose the item you marked'],['existing','Existing room furniture (not in this order)'],...roomItems.map((item,index) => [String(index),`${item.family || 'Arc'} · ${item.model} · ${item.size} · ${item.colour || ''}`])]) {
+    for (const [value,label] of [['existing','Existing room furniture (not in this order)'],...roomItems.map((item,index) => [String(index),`${item.family || 'Arc'} · ${item.model} · ${item.size} · ${item.colour || ''}`])]) {
       const option=document.createElement('option'); option.value=value; option.textContent=label; targetSelect.append(option);
     }
+    targetSelect.value = previousTarget && [...targetSelect.options].some(option => option.value === previousTarget)
+      ? previousTarget : defaultRoomOrderTarget(roomItems, familyName(state));
     $("#roomWorkspaceTitle").textContent = replacing ? "Replace · point selected" : "Add · point selected";
     $("#roomCanvasInstruction").textContent = replacing ? "The item at the point will be replaced with your product" : "Your product will be added at the selected point";
     $("#roomProcessingTitle").textContent = replacing ? "Replacing the selected item…" : "Placing your product…";
@@ -910,6 +935,7 @@ function setupRoomTool() {
     const x = Math.max(15, Math.min(85, (clientX - box.left) / box.width * 100));
     const y = Math.max(20, Math.min(88, (clientY - box.top) / box.height * 100));
     placement = { x, y };
+    $('#roomOrderTarget').value = '';
     startHint.hidden = true;
     roomAction = null;
     sofa.style.left = `${x}%`; sofa.style.top = `${y}%`;
@@ -1035,15 +1061,8 @@ function setupRoomTool() {
     const renderBrief = promptInput.value.trim();
     const renderLighting = { ...lighting };
     if (!compositions[renderSelection.model].hasReference) return toast('Add a product reference for this model before rendering it in your room.');
-    const renderedItems = structuredClone(roomItems);
     const configuredItem = { ...createProposalSnapshot('', renderSelection), quantity: 1 };
-    if (completedAction === 'replace' && renderedItems.length > 1) {
-      const target = $('#roomOrderTarget').value;
-      if (target === '') return toast('Choose which item in the order you marked for replacement.');
-      if (target === 'existing') renderedItems.push(configuredItem);
-      else renderedItems[Number(target)] = configuredItem;
-    } else if (completedAction === 'replace' && renderedItems.length === 1) renderedItems[0] = configuredItem;
-    else renderedItems.push(configuredItem);
+    const renderedItems = roomOrderAfterEdit(roomItems, configuredItem, completedAction, $('#roomOrderTarget').value);
     const processing = $("#roomProcessing");
     processing.classList.add("show");
     $("#roomResultLabel").classList.remove("show");

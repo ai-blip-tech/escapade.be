@@ -56,4 +56,28 @@ assert.equal(historyNames.first,'Axis · replaced in room');
 assert.equal(historyNames.after,historyNames.first);
 assert.equal(historyNames.filename,'escapade-axis-saved.webp');
 assert.equal(historyNames.unknown,'Product · added to room');
+const replacementOrders = vm.runInContext(`(() => {
+  const items = [{family:'Arc',model:'Sofa',price:891}, {family:'Armchair',model:'Armchair',price:300}];
+  const configured = {family:'Arc',model:'Sofa + chaise left',price:1200,quantity:1};
+  const replace = target => roomOrderAfterEdit(items, configured, 'replace', target);
+  return {
+    automatic: replace(''), invalid: replace('9'), explicit: replace('1'),
+    existing: replace('existing'), add: roomOrderAfterEdit(items, configured, 'add', ''),
+    empty: roomOrderAfterEdit([], configured, 'replace', ''), original: items,
+    fallback: defaultRoomOrderTarget(items,'Axis'),
+    matching: defaultRoomOrderTarget(items,'Arc'),
+  };
+})()`,context);
+assert.equal(replacementOrders.automatic.length,2);
+assert.equal(replacementOrders.automatic[0].model,'Sofa + chaise left');
+assert.equal(replacementOrders.automatic[1].family,'Armchair');
+assert.equal(replacementOrders.invalid[0].price,1200);
+assert.equal(replacementOrders.explicit[1].price,1200);
+assert.equal(replacementOrders.existing.length,3);
+assert.equal(replacementOrders.add.length,3);
+assert.equal(replacementOrders.empty.length,1);
+assert.equal(replacementOrders.original[0].model,'Sofa');
+assert.equal(replacementOrders.fallback,'1');
+assert.equal(replacementOrders.matching,'0');
+console.log('PASS: Replace never requires an extra order choice; default family match, explicit choice, existing furniture, Add and immutable order snapshots.');
 console.log('PASS: 300 catalog configurations and dimensions, independent items, exact EUR prices, complete order snapshot, unknown price handling and durable proposal.');
