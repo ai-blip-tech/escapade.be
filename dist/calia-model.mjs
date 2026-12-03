@@ -1,5 +1,6 @@
 import { TDSLoader } from './vendor/three/TDSLoader.js';
 import { Box3, Group, Mesh, Texture, Vector3, Matrix4, Float32BufferAttribute } from './vendor/three/three.module.js';
+import { orientTaylorSurfaces } from './calia-geometry.mjs';
 import { mergeVertices } from './vendor/three/BufferGeometryUtils.js';
 
 export const CALIA_VARIANTS = {
@@ -50,8 +51,9 @@ export function prepareTaylorModel(buffer, variantId, width, mirrored = false) {
     mesh.name = node.name; mesh.castShadow = true; mesh.receiveShadow = true;
     root.add(mesh);
   });
+  const surfaceRepair = orientTaylorSurfaces(root);
   if (mirrored) root.scale.x = -1;
   root.userData = { variant: variantId, width, depth: variant.depth, height: variant.height, mirrored,
-    parametric: variantId === 'straight' && width !== 219 };
+    surfaceRepair, parametric: variantId === 'straight' && width !== 219 };
   return root;
 }
