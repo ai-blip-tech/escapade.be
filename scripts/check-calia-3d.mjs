@@ -35,7 +35,8 @@ for (const source of manifest.sources) {
   const bytes=readFileSync('dist/assets/calia-test/'+source.file);
   assert.equal(createHash('sha256').update(bytes).digest('hex'),source.sha256,source.file+' must match the supplied archive');
 }
-assert.equal(CALIA_FABRICS.length,3);
+assert.equal(CALIA_FABRICS.length,4);
+assert.equal(CALIA_FABRICS.find(material=>material.id==='cognac-leather').kind,'leather');
 for (const [id,variant] of Object.entries(CALIA_VARIANTS)) {
   const bytes=readFileSync('dist/assets/calia-test/'+variant.file);
   const buffer=bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength);
@@ -71,4 +72,4 @@ for (const [id,variant] of Object.entries(CALIA_VARIANTS)) {
   }
   assert.throws(()=>prepareTaylorModel(buffer,id,999),/available Taylor configuration/);
 }
-console.log('PASS: exact source hashes, three fabrics, both models, sizes/mirror, fixed depth/height, upholstery/base groups and outward lighting normals across export fragments.');
+console.log('PASS: exact source hashes, three fabrics and cognac leather, both models, sizes/mirror, fixed depth/height, upholstery/base groups and outward lighting normals across export fragments.');

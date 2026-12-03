@@ -11,6 +11,7 @@ export const CALIA_FABRICS = [
   { id: 'beige', label: 'Beige', code: 'Aston 7104', file: 'aston-beige.jpg' },
   { id: 'blue', label: 'Blue', code: 'Aston 737', file: 'aston-blue.jpg' },
   { id: 'green', label: 'Green', code: 'Aston 758', file: 'aston-green.jpg' },
+  { id: 'cognac-leather', label: 'Cognac', code: 'Nature S 4010', file: 'nature-s-4010-cognac.jpg', kind: 'leather' },
 ];
 
 export function prepareTaylorModel(buffer, variantId, width, mirrored = false) {

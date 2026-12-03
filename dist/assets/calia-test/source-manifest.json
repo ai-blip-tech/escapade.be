@@ -56,6 +56,12 @@
       "file": "taylor-technical.pdf",
       "archiveMember": "04_материалы_для_дилеров/ТЕХНИЧЕСКОЕ_ОПИСАНИЕ_МОДЕЛЕЙ/Технические_схемы_CALIA_ITALIA/Taylor.pdf",
       "sha256": "4a747eeb1016c07b396bff47c3da7df4da260f20237d7d12d07d9cddb32b29db"
+    },
+    {
+      "file": "nature-s-4010-cognac.jpg",
+      "label": "Nature S 4010 · Cognac · Leather",
+      "suppliedFile": "NATURE_S 4010 COGNAC.jpg",
+      "sha256": "d320b18471d25a1b2863de60a79f05aa0dcf3703eedf7e293af64e0c06ffafcb"
     }
   ]
 }

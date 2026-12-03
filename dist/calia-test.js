@@ -7,7 +7,7 @@ const panel = document.createElement('section');
 panel.id = 'calia3dPanel'; panel.className = 'mode-panel'; panel.setAttribute('role', 'tabpanel');
 panel.setAttribute('aria-label', 'Calia Italia 3D test');
 panel.innerHTML = `
-  <div class="calia-test-heading"><span class="eyebrow">Calia Italia · 3D test</span><h2>Taylor. In every dimension.</h2><p>Explore the sofa, choose a configuration and try three real fabric samples.</p></div>
+  <div class="calia-test-heading"><span class="eyebrow">Calia Italia · 3D test</span><h2>Taylor. In every dimension.</h2><p>Explore the sofa, choose a configuration and try fabric and leather upholstery.</p></div>
   <div class="calia-test-layout">
     <div class="calia-stage" id="caliaStage" aria-busy="true">
       <span class="product-chip" id="caliaChip">Taylor · Straight sofa</span>
@@ -22,7 +22,7 @@ panel.innerHTML = `
       <label class="calia-field">Configuration<select id="caliaVariant" aria-label="Taylor configuration"><option value="straight">Straight sofa</option><option value="corner">Corner sofa</option></select></label>
       <label class="calia-field">Width<select id="caliaWidth" aria-label="Taylor width"></select></label>
       <label class="calia-field" id="caliaSideRow" hidden>Corner side<select id="caliaSide" aria-label="Taylor corner side"><option value="original">Original layout</option><option value="mirrored">Mirrored layout</option></select></label>
-      <div class="calia-fabrics"><span>Fabric · Aston</span><div class="calia-swatches" role="group" aria-label="Taylor fabric samples">${CALIA_FABRICS.map((f,i) => `<button type="button" data-calia-fabric="${f.id}" aria-pressed="${i === 0}" aria-label="${f.code} ${f.label}"><img src="${path+f.file}" alt=""><span>${f.label}</span></button>`).join('')}</div><p id="caliaFabricCode">Aston 7104 · Category TA</p></div>
+      <div class="calia-fabrics"><span>Upholstery · Fabric & leather</span><div class="calia-swatches" role="group" aria-label="Taylor upholstery samples">${CALIA_FABRICS.map((f,i) => `<button type="button" data-calia-fabric="${f.id}" aria-pressed="${i === 0}" aria-label="${f.code} ${f.label}${f.kind === 'leather' ? ' Leather' : ''}"><img src="${path+f.file}" alt=""><span>${f.label}</span></button>`).join('')}</div><p id="caliaFabricCode">Aston 7104 · Category TA</p></div>
       <div class="calia-dimensions"><span>Width × depth × height</span><strong id="caliaDimensions">219 × 97 × 93 cm</strong></div>
       <p class="calia-variant-note" id="caliaVariantNote"></p>
       <p class="calia-help">Drag to rotate · Scroll or pinch to zoom</p>
@@ -65,8 +65,11 @@ function view(mode = 'perspective') {
   controls.minDistance = maxSize * .45; controls.maxDistance = distance * 2.5;
   controls.update(); controls.saveState(); render();
 }
-function fabricMaterial(texture) {
-  const material = new THREE.MeshStandardMaterial({ map:texture, roughness:.94, metalness:0, side:THREE.DoubleSide });
+function fabricMaterial(texture, upholstery) {
+  const material = upholstery.kind === 'leather'
+    ? new THREE.MeshPhysicalMaterial({ map:texture, roughness:.52, metalness:0, side:THREE.DoubleSide,
+      clearcoat:.12, clearcoatRoughness:.48, ior:1.45, specularIntensity:.5 })
+    : new THREE.MeshStandardMaterial({ map:texture, roughness:.94, metalness:0, side:THREE.DoubleSide });
   // World-scale triplanar mapping keeps the weave consistent on arms, cushions
   // and both configurations; the original 3DS UVs have wildly different scales.
   material.onBeforeCompile = shader => {
@@ -81,7 +84,7 @@ function fabricMaterial(texture) {
         +texture2D(map,vCaliaPosition.xy/.22)*caliaBlend.z;
       diffuseColor*=caliaTex;`);
   };
-  material.customProgramCacheKey = () => 'calia-aston-triplanar-1';
+  material.customProgramCacheKey = () => 'calia-upholstery-triplanar-1';
   return material;
 }
 function disposeModel(old) {
@@ -93,7 +96,7 @@ function disposeModel(old) {
 }
 async function applyFabric() {
   const version = ++materialVersion, fabric = CALIA_FABRICS.find(f=>f.id===state.fabric);
-  $('#caliaFabricCode').textContent = `${fabric.code} · Category TA`;
+  $('#caliaFabricCode').textContent = `${fabric.code} · ${fabric.kind === 'leather' ? 'Leather' : 'Fabric · Category TA'}`;
   $('#caliaMaterialChip').textContent = `${fabric.code} · ${fabric.label}`;
   panel.querySelectorAll('[data-calia-fabric]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.caliaFabric===state.fabric)));
   if (!textures.has(fabric.id)) textures.set(fabric.id, new THREE.TextureLoader().loadAsync(path+fabric.file).then(texture=>{
@@ -102,7 +105,7 @@ async function applyFabric() {
   }));
   const texture = await textures.get(fabric.id);
   if (version !== materialVersion || !model) return;
-  const upholstery = fabricMaterial(texture), base = new THREE.MeshStandardMaterial({color:0x272522,roughness:.65,side:THREE.DoubleSide});
+  const upholstery = fabricMaterial(texture, fabric), base = new THREE.MeshStandardMaterial({color:0x272522,roughness:.65,side:THREE.DoubleSide});
   const oldMaterials = new Set();
   model.traverse(node=>{
     if (!node.isMesh) return;
