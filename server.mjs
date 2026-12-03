@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { existsSync, readFileSync } from "node:fs";
 import { extname, join, normalize, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { applyRoomLighting } from './lighting-scenario.mjs';
+import { applyRoomLighting, lightingOnlyPrompt } from './lighting-scenario.mjs';
 import { configuredApiKey } from './api-credential.mjs';
 import { createRenderJobsHandler } from './render-jobs.mjs';
 
@@ -171,6 +171,17 @@ async function renderImage(body) {
   if (!apiKey) throw new Error(`${publicEngineName} is temporarily unavailable.`);
   const operation = body.operation === "replace" ? "replace" : body.operation === "place" ? "place" : body.operation === "plan_render" ? "plan_render" : null;
   const outputSize = ["1536x1024", "1024x1536", "1024x1024"].includes(body.outputSize) ? body.outputSize : "1536x1024";
+  if (body.operation === 'lighting') {
+    const room = dataUrlToBlob(body.roomImage, 'Room image');
+    const form = new FormData();
+    form.set('model', imageModel);
+    form.set('prompt', lightingOnlyPrompt(body.lighting, body.userPrompt));
+    form.append('image[]', room.blob, room.filename);
+    form.set('size', outputSize);
+    form.set('quality', 'medium');
+    form.set('output_format', 'webp');
+    return renderForm(form);
+  }
   if (operation === "plan_render") {
     const planRender = body.planRender;
     if (!planRender?.planImage || !Array.isArray(planRender.items) || !planRender.items.length) throw new Error("Add at least one item to a valid floor plan.");

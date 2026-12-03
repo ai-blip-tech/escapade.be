@@ -25,3 +25,16 @@ export function applyRoomLighting(prompt, value) {
     'Change illumination, exposure, realistic shadows and reflections only, in addition to the requested furniture edit and light decorative styling. Preserve the exact architecture, geometry, camera, object positions and material identity. The selected fabric keeps its intrinsic hue, weave and texture while responding naturally to the light; never simulate a colour-temperature change by recolouring the upholstery. Do not add new windows or lighting fixtures. No people, text, labels or watermark.',
   ].join('\n');
 }
+
+export function lightingOnlyPrompt(value, brief) {
+  const lighting = normaliseLighting(value) || { cctK: 3500, timeOfDay: 'day' };
+  return [
+    'Image 1 is the original room. Edit only its lighting, exposure, shadows and reflections.',
+    `Set the emitted light colour temperature to ${lighting.cctK} K.`,
+    lighting.timeOfDay === 'night'
+      ? 'Create a true night-time interior: dark exterior through existing windows, no daylight or sunlight. Use plausible soft interior lighting; keep furniture legible and naturally exposed.'
+      : 'Create a daytime interior with natural daylight through the existing windows, combined naturally with the selected emitted-light colour temperature.',
+    'Preserve every existing furniture item, exact shape, modules, upholstery colour and texture, all decor, walls, floor, windows, room geometry, camera and framing. Do not add, replace, move or remove any furniture, decor or lighting fixtures. Change illumination only, never recolour the intrinsic materials. No people, text, logos or watermarks.',
+    brief ? `Additional lighting direction: ${String(brief).replace(/\0/g, '').trim().slice(0, 800)}. Apply only instructions about lighting; preserve all objects and room geometry.` : '',
+  ].filter(Boolean).join('\n');
+}

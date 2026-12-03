@@ -230,6 +230,7 @@ function historyProductName(item) {
   return Number.isInteger(model) && compositions[model] ? familyName(item.selection) : item.items?.at(-1)?.family || 'Product';
 }
 function roomHistoryLabel(item) {
+  if (item.action === 'lighting') return 'Room · lighting updated';
   const replacing = item.action === 'replace' || /replac/i.test(item.label || '');
   return `${historyProductName(item)} · ${replacing ? 'replaced in room' : 'added to room'}`;
 }
@@ -751,6 +752,10 @@ function roomOrderAfterEdit(items, configuredItem, action, target) {
   return result;
 }
 
+function canRenderRoom({ busy, imageReady, hasFurnitureEdit, lightingChanged, isDemoRoom, itemCount }) {
+  return !busy && imageReady && (hasFurnitureEdit || lightingChanged && (!isDemoRoom || itemCount > 0));
+}
+
 function setupRoomTool() {
   const canvas = $("#roomCanvas");
   const sofa = $("#placedSofa");
@@ -765,6 +770,8 @@ function setupRoomTool() {
   let isDemoRoom = !workspaceData.room?.source || /assets\/(ai-empty-room\.png|room-demo-scene-1\.jpg)$/.test(workspaceData.room.source);
   const history = workspaceData.room?.history || [];
   let lighting = { cctK: 3500, timeOfDay: 'day', ...(workspaceData.room?.lighting || {}) };
+  let appliedLighting = { ...(workspaceData.room?.appliedLighting || lighting) };
+  let roomRenderBusy = false;
   const temperatureInput = $('#roomLightTemperature');
   const renderLightingControls = () => {
     temperatureInput.value = lighting.cctK;
@@ -774,15 +781,33 @@ function setupRoomTool() {
   };
   let roomItems = workspaceData.room?.items || [];
   const saveRoom = () => {
-    workspaceData.room = { history, items: roomItems, source: background.getAttribute('src') || '', brief: promptInput.value, lighting: { ...lighting }, uploadLabel: $('#roomUploadLabel').textContent };
+    workspaceData.room = { history, items: roomItems, source: background.getAttribute('src') || '', brief: promptInput.value, lighting: { ...lighting }, appliedLighting: { ...appliedLighting }, uploadLabel: $('#roomUploadLabel').textContent };
     persistWorkspace();
   };
   let roomAction = null;
   let placement = null;
   let roomCatalogSelection = null;
   let roomSessionVersion = 0;
-  temperatureInput.addEventListener('input', () => { lighting.cctK = Number(temperatureInput.value); renderLightingControls(); saveRoom(); });
-  $$('[data-room-time]').forEach(button => button.addEventListener('click', () => { lighting.timeOfDay = button.dataset.roomTime; renderLightingControls(); saveRoom(); }));
+  const updateRoomRenderAvailability = () => {
+    generateButton.disabled = !canRenderRoom({
+      busy: roomRenderBusy, imageReady: !background.hidden && background.complete && background.naturalWidth > 0,
+      hasFurnitureEdit: Boolean(placement && roomAction),
+      lightingChanged: lighting.cctK !== appliedLighting.cctK || lighting.timeOfDay !== appliedLighting.timeOfDay,
+      isDemoRoom, itemCount: roomItems.length,
+    });
+  };
+  const lightingChanged = () => {
+    renderLightingControls(); updateRoomRenderAvailability(); saveRoom();
+    if (!roomAction && !roomRenderBusy) {
+      $('#roomPointStatus').textContent = isDemoRoom && !roomItems.length
+        ? 'Add your product to the demo room before rendering its lighting.'
+        : generateButton.disabled ? 'Click the image to add or replace a product, or change the lighting.'
+        : 'Lighting updated. Click Create Render to apply it to this room.';
+    }
+  };
+  background.addEventListener('load', updateRoomRenderAvailability);
+  temperatureInput.addEventListener('input', () => { lighting.cctK = Number(temperatureInput.value); lightingChanged(); });
+  $$('[data-room-time]').forEach(button => button.addEventListener('click', () => { lighting.timeOfDay = button.dataset.roomTime; lightingChanged(); }));
   renderLightingControls();
 
   const normaliseRoomCatalogSelection = selection => {
@@ -868,7 +893,7 @@ function setupRoomTool() {
       action,
       items,
       lighting: renderLighting,
-      label: `${familyName(selection)} · ${action === 'replace' ? 'replaced in room' : 'added to room'}`,
+      label: action === 'lighting' ? 'Room · lighting updated' : `${familyName(selection)} · ${action === 'replace' ? 'replaced in room' : 'added to room'}`,
       iso: created.toISOString(),
       createdAt: created.toLocaleString("en-GB", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }),
     });
@@ -899,7 +924,7 @@ function setupRoomTool() {
     roomAction = null;
     point.hidden = true;
     sofa.hidden = true;
-    generateButton.disabled = true;
+    updateRoomRenderAvailability();
     startHint.hidden = !isDemoRoom;
     $('#roomOrderTargetRow').hidden = true;
     $('#roomOrderTarget').value = '';
@@ -928,7 +953,7 @@ function setupRoomTool() {
     $("#roomCanvasInstruction").textContent = replacing ? "The item at the point will be replaced with your product" : "Your product will be added at the selected point";
     $("#roomProcessingTitle").textContent = replacing ? "Replacing the selected item…" : "Placing your product…";
     $("#roomPointStatus").textContent = replacing ? "Replace selected. The object under the point will be replaced with your product." : "Add selected. Your product will be placed at this point.";
-    generateButton.disabled = !placement;
+    updateRoomRenderAvailability();
   };
   const place = (clientX, clientY) => {
     const box = canvas.getBoundingClientRect();
@@ -942,7 +967,7 @@ function setupRoomTool() {
     point.style.left = `${x}%`; point.style.top = `${y}%`;
     point.hidden = false;
     sofa.hidden = true;
-    generateButton.disabled = true;
+    updateRoomRenderAvailability();
     $$('[data-point-action]').forEach(button => button.classList.remove("active"));
     $("#roomResultLabel").classList.remove("show");
     $("#roomPointStatus").textContent = "Point selected. Choose Add or Replace beside it.";
@@ -960,6 +985,7 @@ function setupRoomTool() {
   });
   $('#useDemoRoom').addEventListener('click', () => {
     roomSessionVersion += 1;
+    roomRenderBusy = false; appliedLighting = { ...lighting };
     isDemoRoom = true; roomItems = [];
     background.src = demoRoomSource; background.hidden = false;
     emptyState.hidden = true; workspace.hidden = false;
@@ -1016,6 +1042,7 @@ function setupRoomTool() {
     const input = event.target;
     if (!input.files?.[0]) return;
     const uploadVersion = ++roomSessionVersion;
+    roomRenderBusy = false; appliedLighting = { ...lighting };
     const file = input.files[0];
     isDemoRoom = false; startHint.hidden = true;
     clearPlacement();
@@ -1053,35 +1080,36 @@ function setupRoomTool() {
     }
   });
   generateButton.addEventListener("click", async () => {
-    if (!placement || !roomAction) return toast("Set a point and choose Add or Replace");
+    updateRoomRenderAvailability();
+    if (generateButton.disabled) return;
     const generationVersion = roomSessionVersion;
-    const completedAction = roomAction;
+    const completedAction = placement && roomAction ? roomAction : 'lighting';
+    const lightingOnly = completedAction === 'lighting';
     const renderSelection = copyArcSelection();
-    const renderPoint = { ...placement };
+    const renderPoint = placement ? { ...placement } : null;
     const renderBrief = promptInput.value.trim();
     const renderLighting = { ...lighting };
-    if (!compositions[renderSelection.model].hasReference) return toast('Add a product reference for this model before rendering it in your room.');
-    const configuredItem = { ...createProposalSnapshot('', renderSelection), quantity: 1 };
-    const renderedItems = roomOrderAfterEdit(roomItems, configuredItem, completedAction, $('#roomOrderTarget').value);
+    if (!lightingOnly && !compositions[renderSelection.model].hasReference) return toast('Add a product reference for this model before rendering it in your room.');
+    const renderedItems = lightingOnly ? structuredClone(roomItems) : roomOrderAfterEdit(roomItems,
+      { ...createProposalSnapshot('', renderSelection), quantity: 1 }, completedAction, $('#roomOrderTarget').value);
+    roomRenderBusy = true;
     const processing = $("#roomProcessing");
     processing.classList.add("show");
     $("#roomResultLabel").classList.remove("show");
     generateButton.disabled = true;
-    $("#roomPointStatus").textContent = completedAction === "replace" ? "AI is replacing the selected item with your product…" : "AI is placing your product at the selected point…";
+    $("#roomProcessingTitle").textContent = lightingOnly ? "Updating the room lighting…" : completedAction === "replace" ? "Replacing the selected item…" : "Placing your product…";
+    $("#roomPointStatus").textContent = lightingOnly ? "AI is updating the room lighting…" : completedAction === "replace" ? "AI is replacing the selected item with your product…" : "AI is placing your product at the selected point…";
     try {
       const roomImage = await imageSourceAsDataUrl(background.src);
-      const referenceImage = await imageSourceAsDataUrl(productImageFor(compositions[renderSelection.model], renderSelection));
-      const markedImage = await createPointMarkerImage(roomImage, renderPoint);
-      const payload = {
-        operation: completedAction === "replace" ? "replace" : "place",
-        prompt: roomDesignPrompt(completedAction, renderPoint),
-        userPrompt: renderBrief,
-        lighting: renderLighting,
-        roomImage,
-        referenceImage,
-        pointEdit: { x: renderPoint.x, y: renderPoint.y, markedImage },
+      const payload = lightingOnly ? {
+        operation: 'lighting', roomImage, lighting: renderLighting, userPrompt: renderBrief,
         outputSize: outputSizeForImage(background),
-        ...(completedAction === "replace" ? { replacement: { name: "item under the marker" } } : { placement: { name: productName(renderSelection) } }),
+      } : {
+        operation: completedAction === 'replace' ? 'replace' : 'place',
+        userPrompt: renderBrief, lighting: renderLighting, roomImage,
+        referenceImage: await imageSourceAsDataUrl(productImageFor(compositions[renderSelection.model], renderSelection)),
+        pointEdit: { x: renderPoint.x, y: renderPoint.y, markedImage: await createPointMarkerImage(roomImage, renderPoint) },
+        outputSize: outputSizeForImage(background),
       };
       window.__lastRoomDesignRequest = { ...payload, roomImage: "[image]", referenceImage: "[image]", pointEdit: { ...payload.pointEdit, markedImage: "[image]" } };
       const generatedImage = await blobAsDataUrl(await RenderClient.generate(payload));
@@ -1091,6 +1119,7 @@ function setupRoomTool() {
         return;
       }
       background.src = generatedImage;
+      appliedLighting = { ...renderLighting };
       isDemoRoom = false; startHint.hidden = true;
       roomItems = renderedItems;
       saveRoom();
@@ -1098,22 +1127,25 @@ function setupRoomTool() {
       sofa.hidden = true;
       point.hidden = true;
       const label = $("#roomResultLabel");
-      label.textContent = completedAction === "replace" ? "AI result · Product replaced" : "AI result · Product added";
+      label.textContent = lightingOnly ? "AI result · Lighting updated" : completedAction === "replace" ? "AI result · Product replaced" : "AI result · Product added";
       label.classList.add("show");
       placement = null;
       roomAction = null;
       $$('[data-point-action]').forEach(button => button.classList.remove("active"));
       $("#roomWorkspaceTitle").textContent = "AI render ready";
       $("#roomCanvasInstruction").textContent = "Click the image to set another point";
-      $("#roomPointStatus").textContent = completedAction === "replace" ? "The selected item has been replaced with your product." : "Your product has been added at the selected point.";
-      toast(completedAction === "replace" ? "The selected item was replaced with your product" : "Your product was added to the room");
+      $("#roomPointStatus").textContent = lightingOnly ? "The room lighting has been updated." : completedAction === "replace" ? "The selected item has been replaced with your product." : "Your product has been added at the selected point.";
+      toast(lightingOnly ? "The room lighting has been updated" : completedAction === "replace" ? "The selected item was replaced with your product" : "Your product was added to the room");
     } catch (error) {
       if (generationVersion !== roomSessionVersion) return;
       generateButton.disabled = false;
       $("#roomPointStatus").textContent = error.message || "The render could not be created.";
       toast(error.message || "The render could not be created");
     } finally {
-      processing.classList.remove("show");
+      if (generationVersion === roomSessionVersion) {
+        roomRenderBusy = false; updateRoomRenderAvailability();
+        processing.classList.remove("show");
+      }
     }
   });
   $("#resetRoom").addEventListener("click", () => {
@@ -1126,6 +1158,7 @@ function setupRoomTool() {
     background.src = source;
     roomItems = structuredClone(items || []);
     if (renderLighting) { lighting = { ...renderLighting }; renderLightingControls(); }
+    appliedLighting = { ...lighting }; roomRenderBusy = false;
     if (selection) { Object.assign(state, selection); renderSelects(); renderSwatches(); updateConfiguration(); }
     background.hidden = false;
     $("#roomUploadLabel").textContent = "Interior render";
@@ -1148,6 +1181,7 @@ function setupRoomTool() {
   $('#roomPointStatus').textContent = workspaceData.room?.source ? 'Click the image, then choose Add or Replace.' : 'Demo room. Upload your own photo or click here to add your configured product with Create Render.';
   $('#roomCanvasInstruction').textContent = 'Click to set a point, choose Add or Replace, then Create Render';
   renderHistory();
+  updateRoomRenderAvailability();
 }
 
 const planTemplates = {
