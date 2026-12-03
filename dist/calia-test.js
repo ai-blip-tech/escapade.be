@@ -66,7 +66,7 @@ function view(mode = 'perspective') {
   controls.update(); controls.saveState(); render();
 }
 function fabricMaterial(texture) {
-  const material = new THREE.MeshStandardMaterial({ map:texture, roughness:.94, metalness:0 });
+  const material = new THREE.MeshStandardMaterial({ map:texture, roughness:.94, metalness:0, side:THREE.DoubleSide });
   // World-scale triplanar mapping keeps the weave consistent on arms, cushions
   // and both configurations; the original 3DS UVs have wildly different scales.
   material.onBeforeCompile = shader => {
@@ -102,7 +102,7 @@ async function applyFabric() {
   }));
   const texture = await textures.get(fabric.id);
   if (version !== materialVersion || !model) return;
-  const upholstery = fabricMaterial(texture), base = new THREE.MeshStandardMaterial({color:0x272522,roughness:.65});
+  const upholstery = fabricMaterial(texture), base = new THREE.MeshStandardMaterial({color:0x272522,roughness:.65,side:THREE.DoubleSide});
   const oldMaterials = new Set();
   model.traverse(node=>{
     if (!node.isMesh) return;
