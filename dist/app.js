@@ -416,8 +416,10 @@ function updateConfiguration() {
 }
 
 function setMode(mode) {
-  workspaceData.mode = mode; persistWorkspace();
+  if (mode !== 'calia3d') { workspaceData.mode = mode; persistWorkspace(); }
   const names = { configuration: "configurationPanel", room: "roomPanel", interior: "interiorPanel" };
+  if (document.querySelector("#calia3dPanel")) names.calia3d = "calia3dPanel";
+  document.body.classList.toggle("calia-test-active", mode === "calia3d");
   $$('[data-mode]').forEach(button => {
     const active = button.dataset.mode === mode;
     button.classList.toggle("active", active);
@@ -1859,5 +1861,7 @@ async function startWorkspace() {
   const restoredMode = workspaceData.mode || 'configuration';
   setupConfigurator(); setupDrawers(); setupSaving(); setupRoomTool(); setupPlanTool();
   setMode(restoredMode);
+  document.documentElement.dataset.workspaceReady = 'true';
+  document.dispatchEvent(new Event('escapade-ready'));
 }
 startWorkspace();

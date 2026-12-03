@@ -1,0 +1,61 @@
+{
+  "manufacturer": "Calia Italia",
+  "model": "Taylor",
+  "variant": "3-seater",
+  "testOnly": true,
+  "sources": [
+    {
+      "file": "scene.3ds",
+      "archiveMember": "04_материалы_для_дилеров/3D_модели_CALIA_ITALIA/Taylor 3posti_Calia Italia.zip / scene.3ds",
+      "sha256": "416aef5e6f6b9034186bb3e47976e009821375144219ca018e8bafce40b60e34"
+    },
+    {
+      "file": "mat0.jpg",
+      "archiveMember": "04_материалы_для_дилеров/3D_модели_CALIA_ITALIA/Taylor 3posti_Calia Italia.zip / mat0.jpg",
+      "sha256": "afbaf2108453d19d1c185a4b69030fd32fa73685f290312518fdfc810045b559"
+    },
+    {
+      "file": "mat1.jpg",
+      "archiveMember": "04_материалы_для_дилеров/3D_модели_CALIA_ITALIA/Taylor 3posti_Calia Italia.zip / mat1.jpg",
+      "sha256": "4a0043beb47e76e4bf6a12e9d93832dc69d596c8d1b114870e17f9d1420d61bf"
+    },
+    {
+      "file": "aston-beige.jpg",
+      "label": "Aston 7104 · Beige",
+      "archiveMember": "03_ОБРАЗЦЫ_Calia_Italia/ТКАНИ/TA_категория/2025_ASTON_категория_TA/ASTON/ASTON_7104_BEIGE.jpg",
+      "sha256": "1f4b5dc36bed5df47f33bb977011357a04087de8ac13f8531be641b9d48c900d"
+    },
+    {
+      "file": "aston-blue.jpg",
+      "label": "Aston 737 · Blue",
+      "archiveMember": "03_ОБРАЗЦЫ_Calia_Italia/ТКАНИ/TA_категория/2025_ASTON_категория_TA/ASTON/ASTON_737_BLU.jpg",
+      "sha256": "2e00e93d95cf04ef056e2701e7ef1eb6ee078ad767051259bb84e39c412394fb"
+    },
+    {
+      "file": "aston-green.jpg",
+      "label": "Aston 758 · Green",
+      "archiveMember": "03_ОБРАЗЦЫ_Calia_Italia/ТКАНИ/TA_категория/2025_ASTON_категория_TA/ASTON/ASTON_758_VERDE.jpg",
+      "sha256": "f25ff6104f79a927b17433b85870b4990bd2e11c3a25adbe143624518d9c69d9"
+    },
+    {
+      "file": "corner-scene.3ds",
+      "archiveMember": "04_материалы_для_дилеров/3D_модели_CALIA_ITALIA/Taylor_Calia Italia.zip / scene.3ds",
+      "sha256": "2cb4a6d96ffd9f379be440ad21095da0dbee6a1080e0c49afc80a72591a6b7f9"
+    },
+    {
+      "file": "corner-mat0.jpg",
+      "archiveMember": "04_материалы_для_дилеров/3D_модели_CALIA_ITALIA/Taylor_Calia Italia.zip / mat0.jpg",
+      "sha256": "adf5fa90ce8770e38e09addf645a234c6a2bf0e1cfe36c1b40d7d0f7a2c941aa"
+    },
+    {
+      "file": "corner-mat1.jpg",
+      "archiveMember": "04_материалы_для_дилеров/3D_модели_CALIA_ITALIA/Taylor_Calia Italia.zip / mat1.jpg",
+      "sha256": "4a0043beb47e76e4bf6a12e9d93832dc69d596c8d1b114870e17f9d1420d61bf"
+    },
+    {
+      "file": "taylor-technical.pdf",
+      "archiveMember": "04_материалы_для_дилеров/ТЕХНИЧЕСКОЕ_ОПИСАНИЕ_МОДЕЛЕЙ/Технические_схемы_CALIA_ITALIA/Taylor.pdf",
+      "sha256": "4a747eeb1016c07b396bff47c3da7df4da260f20237d7d12d07d9cddb32b29db"
+    }
+  ]
+}
