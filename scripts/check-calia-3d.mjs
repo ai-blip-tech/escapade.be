@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { Box3, Vector3 } from '../dist/vendor/three/three.module.js';
-import { CALIA_VARIANTS, CALIA_FABRICS, prepareTaylorModel } from '../dist/calia-model.mjs';
+import { CALIA_PRODUCTS, CALIA_VARIANTS, CALIA_FABRICS, prepareTaylorModel } from '../dist/calia-model.mjs';
 import { orientTaylorSurfaces } from '../dist/calia-geometry.mjs';
 import { BoxGeometry, Group, Mesh, MeshStandardMaterial } from '../dist/vendor/three/three.module.js';
 
@@ -36,6 +36,7 @@ for (const source of manifest.sources) {
   assert.equal(createHash('sha256').update(bytes).digest('hex'),source.sha256,source.file+' must match the supplied archive');
 }
 assert.equal(CALIA_FABRICS.length,4);
+assert.deepEqual(Object.keys(CALIA_PRODUCTS),['taylor','elisir','puella']);
 assert.equal(CALIA_FABRICS.find(material=>material.id==='cognac-leather').kind,'leather');
 for (const [id,variant] of Object.entries(CALIA_VARIANTS)) {
   const bytes=readFileSync('dist/assets/calia-test/'+variant.file);
@@ -57,7 +58,7 @@ for (const [id,variant] of Object.entries(CALIA_VARIANTS)) {
       });
       assert.ok(triangles>10000);assert.ok(baseGroups>0&&fabricGroups>0,'upholstery must be independently replaceable from feet/base');
       assert.equal(root.userData.parametric,id==='straight'&&width!==219);
-      assert.ok(root.userData.surfaceRepair.repairedFaces>0,'repair inverted export surfaces');
+      if(variant.product==='taylor') assert.ok(root.userData.surfaceRepair.repairedFaces>0,'repair inverted export surfaces');
       if(id==='corner') {
         const cushion=root.getObjectByName('FTE20_7');
         const p=cushion.geometry.attributes.position,n=cushion.geometry.attributes.normal;
@@ -72,4 +73,4 @@ for (const [id,variant] of Object.entries(CALIA_VARIANTS)) {
   }
   assert.throws(()=>prepareTaylorModel(buffer,id,999),/available Taylor configuration/);
 }
-console.log('PASS: exact source hashes, three fabrics and cognac leather, both models, sizes/mirror, fixed depth/height, upholstery/base groups and outward lighting normals across export fragments.');
+console.log('PASS: exact source hashes, three fabrics and cognac leather, Taylor/Elisir/Puella models, sizes/mirror, fixed depth/height, upholstery/base groups and outward lighting normals across export fragments.');

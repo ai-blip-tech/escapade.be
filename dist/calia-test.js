@@ -1,33 +1,34 @@
 import * as THREE from './vendor/three/three.module.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
-import { CALIA_VARIANTS, CALIA_FABRICS, prepareTaylorModel } from './calia-model.mjs';
+import { CALIA_PRODUCTS, CALIA_VARIANTS, CALIA_FABRICS, prepareCaliaModel } from './calia-model.mjs';
 
 const path = 'assets/calia-test/';
 const panel = document.createElement('section');
 panel.id = 'calia3dPanel'; panel.className = 'mode-panel'; panel.setAttribute('role', 'tabpanel');
 panel.setAttribute('aria-label', 'Calia Italia 3D test');
 panel.innerHTML = `
-  <div class="calia-test-heading"><span class="eyebrow">Calia Italia · 3D test</span><h2>Taylor. In every dimension.</h2><p>Explore the sofa, choose a configuration and try fabric and leather upholstery.</p></div>
+  <div class="calia-test-heading"><span class="eyebrow">Calia Italia · 3D test</span><h2 id="caliaHeading">Taylor. In every dimension.</h2><p>Explore the collection, choose a configuration and try fabric and leather upholstery.</p></div>
   <div class="calia-test-layout">
     <div class="calia-stage" id="caliaStage" aria-busy="true">
       <span class="product-chip" id="caliaChip">Taylor · Straight sofa</span>
       <button class="expand-button" id="caliaFullscreen" type="button" aria-label="View Taylor full screen">⛶</button>
       <div class="calia-canvas" id="caliaCanvas" role="img" aria-label="Interactive 3D model of Taylor sofa"></div>
-      <div class="calia-loading" id="caliaLoading" role="status">Loading your 3D sofa…</div>
+      <div class="calia-loading" id="caliaLoading" role="status">Loading your 3D product…</div>
       <span class="calia-material-chip" id="caliaMaterialChip">Aston 7104 · Beige</span>
       <div class="calia-view-actions"><button type="button" data-calia-view="front">Front</button><button type="button" data-calia-view="side">Side</button><button type="button" data-calia-view="top">Top</button><button type="button" id="caliaReset">Reset view</button></div>
     </div>
     <div class="calia-controls">
-      <span class="eyebrow">Make it yours</span><h2>One sofa. Your choice.</h2>
-      <label class="calia-field">Configuration<select id="caliaVariant" aria-label="Taylor configuration"><option value="straight">Straight sofa</option><option value="corner">Corner sofa</option></select></label>
-      <label class="calia-field">Width<select id="caliaWidth" aria-label="Taylor width"></select></label>
-      <label class="calia-field" id="caliaSideRow" hidden>Corner side<select id="caliaSide" aria-label="Taylor corner side"><option value="original">Original layout</option><option value="mirrored">Mirrored layout</option></select></label>
-      <div class="calia-fabrics"><span>Upholstery · Fabric & leather</span><div class="calia-swatches" role="group" aria-label="Taylor upholstery samples">${CALIA_FABRICS.map((f,i) => `<button type="button" data-calia-fabric="${f.id}" aria-pressed="${i === 0}" aria-label="${f.code} ${f.label}${f.kind === 'leather' ? ' Leather' : ''}"><img src="${path+f.file}" alt=""><span>${f.label}</span></button>`).join('')}</div><p id="caliaFabricCode">Aston 7104 · Category TA</p></div>
+      <span class="eyebrow">Make it yours</span><h2>Your furniture. Your choice.</h2>
+      <label class="calia-field">Model<select id="caliaProduct" aria-label="Calia model">${Object.entries(CALIA_PRODUCTS).map(([id,product])=>`<option value="${id}">${product.label}${product.kind === 'armchair' ? ' · Armchair' : ''}</option>`).join('')}</select></label>
+      <label class="calia-field">Configuration<select id="caliaVariant" aria-label="Product configuration"></select></label>
+      <label class="calia-field">Width<select id="caliaWidth" aria-label="Product width"></select></label>
+      <label class="calia-field" id="caliaSideRow" hidden>Corner side<select id="caliaSide" aria-label="Corner side"><option value="original">Original layout</option><option value="mirrored">Mirrored layout</option></select></label>
+      <div class="calia-fabrics"><span>Upholstery · Fabric & leather</span><div class="calia-swatches" role="group" aria-label="Upholstery samples">${CALIA_FABRICS.map((f,i) => `<button type="button" data-calia-fabric="${f.id}" aria-pressed="${i === 0}" aria-label="${f.code} ${f.label}${f.kind === 'leather' ? ' Leather' : ''}"><img src="${path+f.file}" alt=""><span>${f.label}</span></button>`).join('')}</div><p id="caliaFabricCode">Aston 7104 · Category TA</p></div>
       <div class="calia-dimensions"><span>Width × depth × height</span><strong id="caliaDimensions">219 × 97 × 93 cm</strong></div>
       <p class="calia-variant-note" id="caliaVariantNote"></p>
       <p class="calia-help">Drag to rotate · Scroll or pinch to zoom</p>
       <button class="primary-button" id="caliaSaveView" type="button" disabled>Download this view <span>↗</span></button>
-      <a class="calia-spec-link" href="${path}taylor-technical.pdf" target="_blank" rel="noopener">Technical specifications ↗</a>
+      <a class="calia-spec-link" id="caliaSpecifications" href="${path}taylor-technical.pdf" target="_blank" rel="noopener">Technical specifications ↗</a>
       <p class="calia-test-note">Test collection · Material and proportion preview. No price or order is created.</p>
     </div>
   </div>`;
@@ -110,18 +111,26 @@ async function applyFabric() {
   model.traverse(node=>{
     if (!node.isMesh) return;
     const list=Array.isArray(node.material)?node.material:[node.material]; list.forEach(m=>oldMaterials.add(m));
-    const mapped = list.map(m=>(m.name==='mat1'||m.userData.caliaBase)?base:upholstery);
+    const mapped = list.map((m,index)=>node.userData.baseMaterialSlots[index]?base:upholstery);
     node.material=Array.isArray(node.material)?mapped:mapped[0];
   });
   base.userData.caliaBase=true;
   oldMaterials.forEach(m=>m.dispose()); render();
 }
 function updateFields() {
-  const variant=CALIA_VARIANTS[state.variant];
+  const variant=CALIA_VARIANTS[state.variant], product=CALIA_PRODUCTS[variant.product];
+  $('#caliaProduct').value=variant.product;
+  $('#caliaVariant').innerHTML=product.variants.map(id=>`<option value="${id}">${CALIA_VARIANTS[id].label}</option>`).join('');
+  $('#caliaVariant').value=state.variant;
+  $('#caliaHeading').textContent=`${product.label}. In every dimension.`;
+  $('#caliaFullscreen').setAttribute('aria-label',`View ${product.label} full screen`);
+  $('#caliaCanvas').setAttribute('aria-label',`Interactive 3D model of ${product.label} ${product.kind}`);
+  $('#caliaSpecifications').hidden=!product.specifications;
+  if(product.specifications) $('#caliaSpecifications').href=path+product.specifications;
   $('#caliaWidth').innerHTML=variant.widths.map(w=>`<option value="${w}">${w} cm</option>`).join('');
   $('#caliaWidth').value=String(state.width); $('#caliaWidth').disabled=variant.widths.length===1;
   $('#caliaSideRow').hidden=state.variant!=='corner';
-  $('#caliaChip').textContent=`Taylor · ${variant.label}`;
+  $('#caliaChip').textContent=`${product.label} · ${variant.label}`;
   $('#caliaDimensions').textContent=`${state.width} × ${variant.depth} × ${variant.height} cm`;
   $('#caliaVariantNote').textContent=state.variant==='straight'&&state.width!==219
     ? 'Parametric size preview based on the supplied 3-seater model. Armrest width, depth and height are preserved.'
@@ -129,14 +138,14 @@ function updateFields() {
 }
 async function updateModel() {
   const version=++modelVersion;
-  failed=false; loading.hidden=false; loading.textContent='Loading your 3D sofa…'; stage.setAttribute('aria-busy','true'); $('#caliaSaveView').disabled=true;
+  failed=false; loading.hidden=false; loading.textContent='Loading your 3D product…'; stage.setAttribute('aria-busy','true'); $('#caliaSaveView').disabled=true;
   updateFields();
   try {
     const file=CALIA_VARIANTS[state.variant].file;
     if(!buffers.has(file)) buffers.set(file,fetch(path+file).then(response=>{if(!response.ok)throw Error('Model unavailable');return response.arrayBuffer();}));
     const buffer=await buffers.get(file);
     if(version!==modelVersion)return;
-    const next=prepareTaylorModel(buffer,state.variant,state.width,state.mirrored);
+    const next=prepareCaliaModel(buffer,state.variant,state.width,state.mirrored);
     disposeModel(model); model=next; scene.add(model);
     await applyFabric();
     if(version!==modelVersion)return;
@@ -159,6 +168,7 @@ try {
   const fill=new THREE.DirectionalLight(0xe4edff,1.3);fill.position.set(4,2,-3);scene.add(fill);
   const ground=new THREE.Mesh(new THREE.PlaneGeometry(30,30),new THREE.ShadowMaterial({color:0x3b3a31,opacity:.15}));ground.rotation.x=-Math.PI/2;ground.position.y=-.004;ground.receiveShadow=true;scene.add(ground);
   new ResizeObserver(resize).observe($('#caliaCanvas'));
+  $('#caliaProduct').addEventListener('change',event=>{state.variant=CALIA_PRODUCTS[event.target.value].variants[0];state.width=CALIA_VARIANTS[state.variant].defaultWidth;state.mirrored=false;$('#caliaSide').value='original';updateModel();});
   $('#caliaVariant').addEventListener('change',event=>{state.variant=event.target.value;state.width=CALIA_VARIANTS[state.variant].defaultWidth;state.mirrored=false;$('#caliaSide').value='original';updateModel();});
   $('#caliaWidth').addEventListener('change',event=>{state.width=Number(event.target.value);updateModel();});
   $('#caliaSide').addEventListener('change',event=>{state.mirrored=event.target.value==='mirrored';updateModel();});
@@ -168,6 +178,6 @@ try {
   $('#caliaFullscreen').addEventListener('click',async()=>{
     try{if(document.fullscreenElement)await document.exitFullscreen();else await stage.requestFullscreen();resize();}catch{loading.hidden=false;loading.textContent='Full screen is unavailable in this browser. You can still rotate and zoom the sofa.';}
   });
-  $('#caliaSaveView').addEventListener('click',()=>{render();renderer.domElement.toBlob(blob=>{if(!blob)return;const url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download=`calia-taylor-${state.variant}-${state.width}cm-${state.fabric}.png`;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);},'image/png');});
+  $('#caliaSaveView').addEventListener('click',()=>{render();renderer.domElement.toBlob(blob=>{if(!blob)return;const url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download=`calia-${CALIA_VARIANTS[state.variant].product}-${state.variant}-${state.width}cm-${state.fabric}.png`;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);},'image/png');});
   await updateModel();
 } catch(error){console.error('Calia 3D unavailable',error);showError();}

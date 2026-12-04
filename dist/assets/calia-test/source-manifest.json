@@ -1,7 +1,5 @@
 {
   "manufacturer": "Calia Italia",
-  "model": "Taylor",
-  "variant": "3-seater",
   "testOnly": true,
   "sources": [
     {
@@ -62,6 +60,21 @@
       "label": "Nature S 4010 · Cognac · Leather",
       "suppliedFile": "NATURE_S 4010 COGNAC.jpg",
       "sha256": "d320b18471d25a1b2863de60a79f05aa0dcf3703eedf7e293af64e0c06ffafcb"
+    },
+    {
+      "file": "elisir-sofa.3ds",
+      "archiveMember": "04_материалы_для_дилеров/3D_модели_CALIA_ITALIA/Elisir 3posti_Calia Italia.zip / scene.3ds",
+      "sha256": "2683e55b9dbfdb89eb0b2990f51f9dbff77633117695f0012406b1cbffbb5332"
+    },
+    {
+      "file": "puella-armchair.3ds",
+      "archiveMember": "04_материалы_для_дилеров/3D_модели_CALIA_ITALIA/Puella_Calia Italia.zip / scene.3ds",
+      "sha256": "5d22e9e90de25d2515a76c9c2c2e19e03585f7d7b29cf3ba8216d04974b18f82"
     }
+  ],
+  "models": [
+    "Taylor",
+    "Elisir",
+    "Puella"
   ]
 }
