@@ -71,6 +71,6 @@ for (const [id,variant] of Object.entries(CALIA_VARIANTS)) {
       }
     }
   }
-  assert.throws(()=>prepareTaylorModel(buffer,id,999),/available Taylor configuration/);
+  assert.throws(()=>prepareTaylorModel(buffer,id,999),/available product configuration/);
 }
 console.log('PASS: exact source hashes, three fabrics and cognac leather, Taylor/Elisir/Puella models, sizes/mirror, fixed depth/height, upholstery/base groups and outward lighting normals across export fragments.');
