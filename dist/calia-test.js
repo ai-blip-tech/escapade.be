@@ -1,4 +1,5 @@
 import * as THREE from './vendor/three/three.module.js';
+import { prepareContinuousSwatch } from './calia-texture.mjs';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { CALIA_PRODUCTS, CALIA_VARIANTS, CALIA_FABRICS, prepareCaliaModel } from './calia-model.mjs';
 
@@ -71,21 +72,22 @@ function fabricMaterial(texture, upholstery) {
     ? new THREE.MeshPhysicalMaterial({ map:texture, roughness:.52, metalness:0, side:THREE.DoubleSide,
       clearcoat:.12, clearcoatRoughness:.48, ior:1.45, specularIntensity:.5 })
     : new THREE.MeshStandardMaterial({ map:texture, roughness:.94, metalness:0, side:THREE.DoubleSide });
-  // World-scale triplanar mapping keeps the weave consistent on arms, cushions
-  // and both configurations; the original 3DS UVs have wildly different scales.
+  // One continuous coordinate field across the complete assembled product.
+  // Prepared seamless swatches and soft projection blending avoid photo tiles
+  // and abrupt grain changes on curved arms and cushions.
   material.onBeforeCompile = shader => {
     shader.vertexShader = 'varying vec3 vCaliaPosition; varying vec3 vCaliaNormal;\n' + shader.vertexShader;
     shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvCaliaPosition=position;vCaliaNormal=normal;');
     shader.fragmentShader = 'varying vec3 vCaliaPosition; varying vec3 vCaliaNormal;\n' + shader.fragmentShader;
     shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `
-      vec3 caliaBlend=pow(abs(normalize(vCaliaNormal)),vec3(6.0));
+      vec3 caliaBlend=pow(abs(normalize(vCaliaNormal)),vec3(2.0));
       caliaBlend/=max(dot(caliaBlend,vec3(1.0)),0.0001);
       vec4 caliaTex=texture2D(map,vCaliaPosition.zy/.22)*caliaBlend.x
         +texture2D(map,vCaliaPosition.xz/.22)*caliaBlend.y
         +texture2D(map,vCaliaPosition.xy/.22)*caliaBlend.z;
       diffuseColor*=caliaTex;`);
   };
-  material.customProgramCacheKey = () => 'calia-upholstery-triplanar-1';
+  material.customProgramCacheKey = () => 'calia-continuous-upholstery-2';
   return material;
 }
 function disposeModel(old) {
@@ -101,6 +103,7 @@ async function applyFabric() {
   $('#caliaMaterialChip').textContent = `${fabric.code} · ${fabric.label}`;
   panel.querySelectorAll('[data-calia-fabric]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.caliaFabric===state.fabric)));
   if (!textures.has(fabric.id)) textures.set(fabric.id, new THREE.TextureLoader().loadAsync(path+fabric.file).then(texture=>{
+    prepareContinuousSwatch(texture,fabric);
     texture.colorSpace=THREE.SRGBColorSpace; texture.wrapS=texture.wrapT=THREE.RepeatWrapping;
     texture.anisotropy=renderer.capabilities.getMaxAnisotropy(); return texture;
   }));
